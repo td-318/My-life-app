@@ -195,8 +195,12 @@ function renderAnimeRank() {
   // 去重（按 name 去重，同名作品只显示一次）
   const seenNames = new Set();
   const uniqueItems = allItems.filter((x) => { const dup = seenNames.has(x.name); seenNames.add(x.name); return !dup; });
-  ranking.rank = [...new Set(ranking.rank)];
-  ranking.rank = ranking.rank.filter((id) => uniqueItems.some((x) => x.id === id));
+  // 清理排名：只保留在 uniqueItems 中能找到（按 id 匹配）的条目
+  const validIds = new Set(uniqueItems.map((x) => x.id));
+  ranking.rank = [...new Set(ranking.rank)].filter((id) => validIds.has(id));
+  // 清理 notes 中已删除条目的数据
+  Object.keys(ranking.notes).forEach((id) => { if (!validIds.has(id)) delete ranking.notes[id]; });
+  Store.set('anime_ranking', ranking);
   // 不在排名中的作品
   const unranked = uniqueItems.filter((x) => !ranking.rank.includes(x.id));
 
