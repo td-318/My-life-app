@@ -50,6 +50,11 @@ function renderAnime() {
     if (item) { renderAnimeDetail(item); return; }
     animeDetailId = null;
   }
+  // 排名页面
+  if (animeView === 'rank') {
+    renderAnimeRank();
+    return;
+  }
   const main = document.getElementById('main');
   main.innerHTML = `
     <div class="page-head">
@@ -72,6 +77,7 @@ function renderAnime() {
         <option value="全部" ${animeRatingFilter === '全部' ? 'selected' : ''}>全部</option>
         ${[1,2,3,4,5,6,7,8,9,10].map((r) => `<option value="${r}" ${animeRatingFilter === String(r) ? 'selected' : ''}>${r}分</option>`).join('')}
       </select>
+      <button class="btn small" id="anime-go-rank" style="margin-left:auto">🏆 我的排名</button>
     </div>
     <div id="anime-body"></div>
   `;
@@ -98,6 +104,11 @@ function renderAnime() {
   document.getElementById('anime-rating-filter').addEventListener('change', (e) => {
     animeRatingFilter = e.target.value;
     renderAnimeCards();
+  });
+  // 排名管理
+  document.getElementById('anime-go-rank').addEventListener('click', () => {
+    animeView = 'rank';
+    renderAnime();
   });
 
   renderAnimeCards();
@@ -169,10 +180,15 @@ function renderAnimeRank() {
 
   main.innerHTML = `
     <div class="page-head">
+      <div class="page-title" style="cursor:pointer" id="anime-rank-back">← 返回列表</div>
       <div class="page-title">🏆 我的排名</div>
     </div>
     <div id="anime-rank-body"></div>
   `;
+  main.querySelector('#anime-rank-back').addEventListener('click', () => {
+    animeView = 'list';
+    renderAnime();
+  });
 
   const body = document.getElementById('anime-rank-body');
   let html = '';
@@ -418,31 +434,4 @@ function renderAnimeDetail(item) {
       });
     });
   }
-
-  // 详情页底部也加 FAB
-  body.innerHTML += `<button class="fab" id="anime-add-detail">+</button>`;
-  document.getElementById('anime-add-detail').addEventListener('click', () => {
-    if (!isNew) {
-      // 先保存当前编辑的内容
-      const name = document.getElementById('an-name').value.trim();
-      if (!name) { alert('请输入作品名称'); return; }
-      const preview = document.getElementById('an-image-preview');
-      const img = preview.querySelector('img');
-      const image = img ? img.src : '';
-      const saved = {
-        name,
-        type: document.getElementById('an-type').value,
-        status: document.getElementById('an-status').value,
-        progress: +document.getElementById('an-progress').value || 0,
-        totalEpisodes: +document.getElementById('an-total').value || null,
-        rating: +document.getElementById('an-rating').value || null,
-        review: document.getElementById('an-review').value.trim(),
-        image,
-      };
-      saved.id = data.id;
-      Store.updateList('anime_items', (list) => list.map((x) => (x.id === data.id ? saved : x)));
-    }
-    animeDetailId = 'new';
-    renderAnime();
-  });
 }
