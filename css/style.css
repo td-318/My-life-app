@@ -365,6 +365,11 @@ body {
 .todo-item [data-act="todo-del"] { opacity: 0; color: var(--red); }
 .todo-item:hover [data-act="todo-del"] { opacity: 1; }
 
+/* 饮食餐次卡片点击添加 */
+.diet-meal-card { cursor: pointer; transition: border-color .15s; }
+.diet-meal-card:hover { border-color: var(--accent); }
+.diet-meal-card .row-actions { cursor: default; }
+
 /* ===== 空心圆环 ===== */
 .ring { display: block; }
 .ring-fill { transition: stroke-dasharray .3s ease; }
@@ -379,8 +384,9 @@ body {
 .diet-ring-lbl { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 .diet-ring-warn { font-size: 11px; color: var(--red); margin-top: 2px; font-weight: 600; }
 
-/* 饮食模块：大圆环 + 三大营养素 */
-.diet-summary-top { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+/* 饮食模块：大圆环偏左 + 三大营养素右侧 */
+.diet-summary-top { display: flex; align-items: center; gap: 28px; justify-content: center; }
+.diet-summary-top .diet-ring-wrap { margin-left: -20px; }
 .diet-macros { display: flex; gap: 22px; flex: 1; min-width: 200px; flex-wrap: wrap; }
 .macro-item { text-align: center; }
 .macro-name { font-size: 12px; color: var(--text-dim); margin-bottom: 3px; }

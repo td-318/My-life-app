@@ -95,7 +95,6 @@ function renderDietBody() {
           <div class="macro-item"><div class="macro-name">脂肪</div><div class="macro-val ${goal && sum.fat > goal.fat ? 'over' : ''}">${sum.fat}g</div><div class="macro-lbl">${goal ? '/' + goal.fat + 'g' : ''}</div></div>
         </div>
       </div>
-      ${goal && !calOver ? `<div class="card-title" style="margin-top:14px"><span>还差</span><span class="sub">${Math.max(0, calGoal - sum.calories)} kcal 到今日上限</span></div>` : ''}
     </div>`;
 
   // ===== 分餐次记录 =====
@@ -124,8 +123,8 @@ function renderDietBody() {
       listHtml += `</div>`;
     }
     mealsHtml += `
-      <div class="card">
-        <div class="card-title"><span>${meal}</span><span class="sub">小计 ${mealCal} kcal</span></div>
+      <div class="card diet-meal-card" data-meal="${meal}">
+        <div class="card-title meal-card-head"><span>${meal}</span><span class="sub">小计 ${mealCal} kcal</span></div>
         ${listHtml}
       </div>`;
   });
@@ -136,8 +135,7 @@ function renderDietBody() {
   body.innerHTML =
     summaryHtml +
     mealsHtml +
-    weightHtml +
-    `<button class="fab" id="diet-add">+</button>`;
+    weightHtml;
 
   // 绑定事件
   body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
@@ -155,6 +153,14 @@ function renderDietBody() {
     });
   });
   body.querySelector('#diet-add').addEventListener('click', () => openFoodModal(null));
+  // 点击餐次卡片 → 添加食物
+  body.querySelectorAll('.diet-meal-card').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      // 如果点击的是编辑/删除按钮或内部已有操作，不触发
+      if (e.target.closest('[data-act]') || e.target.closest('.row-actions')) return;
+      openFoodModal(null, card.getAttribute('data-meal'));
+    });
+  });
 }
 
 /* ================= 体重趋势 ================= */
@@ -190,25 +196,44 @@ function drawWeightLine(weights) {
   const pt = (i) => {
     const x = pad + i * stepX;
     const y = H - pad - ((vals[i] - min) / range) * (H - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+    return { x: x.toFixed(1), y: y.toFixed(1) };
   };
-  const points = weights.map((_, i) => pt(i)).join(' ');
-  // 折线 + 数据点
+  // 贝塞尔平滑曲线路径
+  let pathD = '';
+  weights.forEach((_, i) => {
+    const p = pt(i);
+    if (i === 0) {
+      pathD = `M${p.x},${p.y}`;
+    } else {
+      const prev = pt(i - 1);
+      const cx1 = (+prev.x + +p.x) / 2;
+      const cy1 = prev.y;
+      const cx2 = (+prev.x + +p.x) / 2;
+      const cy2 = p.y;
+      pathD += ` C${cx1},${cy1} ${cx2},${cy2} ${p.x},${p.y}`;
+    }
+  });
+  // 圆点 + hover tooltip
   let circles = '';
   weights.forEach((w, i) => {
-    const [x, y] = pt(i).split(',');
-    circles += `<circle cx="${x}" cy="${y}" r="4" fill="#4f6ef7"><title>${w.date} ${w.weight}kg</title></circle>`;
+    const p = pt(i);
+    circles += `<g class="trend-point">
+      <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+      <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none" class="tip-bg"/>
+      <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${w.date} ${w.weight} kg</text>
+      <title>${w.date} ${w.weight} kg</title>
+    </g>`;
   });
   return `
-    <polyline points="${points}" fill="none" stroke="#4f6ef7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
     ${circles}`;
 }
 
 /* ================= 食物弹窗 ================= */
-function openFoodModal(rec) {
+function openFoodModal(rec, presetMeal) {
   const isEdit = !!rec;
   const common = Diet.getCommon();
-  const meal = rec ? rec.meal : '早餐';
+  const meal = rec ? rec.meal : (presetMeal || '早餐');
 
   const commonPicker = common.length
     ? `
