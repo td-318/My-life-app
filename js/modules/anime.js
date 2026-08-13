@@ -153,7 +153,9 @@ function renderAnimeCards() {
     });
     html += `</div>`;
   }
-  body.innerHTML = html + `<button class="fab" id="anime-add">+</button>`;
+  body.innerHTML = html;
+  // FAB 始终显示在右下角（main 的子元素）
+  ensureAnimeFab();
 
   // 点击作品卡片 → 详情页
   body.querySelectorAll('.anime-card').forEach((card) => {
@@ -169,11 +171,29 @@ function renderAnimeCards() {
   });
 }
 
+/* 确保 FAB 存在 */
+function ensureAnimeFab() {
+  let fab = document.getElementById('anime-add');
+  if (!fab) {
+    fab = document.createElement('button');
+    fab.className = 'fab';
+    fab.id = 'anime-add';
+    fab.textContent = '+';
+    document.getElementById('main').appendChild(fab);
+  }
+  fab.onclick = () => {
+    animeDetailId = 'new';
+    renderAnime();
+  };
+}
+
 /* ================= 排名管理（独立模块） ================= */
 function renderAnimeRank() {
   const main = document.getElementById('main');
   const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
   const allItems = Anime.getItems();
+  // 去重
+  ranking.rank = [...new Set(ranking.rank)];
   ranking.rank = ranking.rank.filter((id) => allItems.some((x) => x.id === id));
   // 不在排名中的作品
   const unranked = allItems.filter((x) => !ranking.rank.includes(x.id));
@@ -315,6 +335,7 @@ function renderAnimeRank() {
       Store.set('anime_ranking', r);
     });
   });
+  ensureAnimeFab();
 }
 function renderAnimeDetail(item) {
   const isNew = !item || !item.id || item.id === 'new';
@@ -434,4 +455,5 @@ function renderAnimeDetail(item) {
       });
     });
   }
+  ensureAnimeFab();
 }
