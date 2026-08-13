@@ -15,7 +15,10 @@ async function loadFinanceRate() {
   const cached = Store.get('finance_rate', null);
   if (cached && cached.time > Date.now() - 3600000) { financeRate = cached.rate; return; } // 1小时内用缓存
   try {
-    const resp = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const resp = await fetch('https://api.exchangerate-api.com/v4/latest/USD', { signal: controller.signal });
+    clearTimeout(timeout);
     const data = await resp.json();
     if (data && data.rates && data.rates.CNY) {
       financeRate = data.rates.CNY;
@@ -23,7 +26,6 @@ async function loadFinanceRate() {
     }
   } catch (e) {
     if (cached) financeRate = cached.rate;
-    // 无网络时用缓存或默认值
   }
 }
 
@@ -80,6 +82,9 @@ const Finance = {
   },
 };
 
+/* ---------- 视图状态 ---------- */
+let financeMonthOffset = 0; // 0=当月，-1=上月，1=下月
+
 function renderFinance() {
   loadFinanceRate().then(() => {
     const main = document.getElementById('main');
@@ -97,12 +102,20 @@ function renderFinance() {
   });
 }
 
+function getFinanceMonth(dateStr) {
+  const d = new Date();
+  d.setMonth(d.getMonth() + financeMonthOffset);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
 function renderFinanceBody() {
   const body = document.getElementById('finance-body');
   const accounts = Finance.getAccounts();
   const categories = Finance.getCategories();
-  const today = Utils.today();
-  const stat = Finance.getMonthly(today);
+  const monthKey = getFinanceMonth();
+  const stat = Finance.getMonthly(monthKey + '-01');
 
   // ===== 账户总览 =====
   let accountsHtml = `<div class="account-grid">`;
@@ -126,7 +139,7 @@ function renderFinanceBody() {
   // 在渲染后绑定点击事件
 
   // ===== 本月统计 =====
-  let statHtml = `<div class="card"><div class="card-title"><span>本月支出（${stat.month}）</span></div>`;
+  let statHtml = `<div class="card"><div class="card-title" style="justify-content:space-between"><span>${monthKey} 支出</span><span class="date-nav"><button class="btn small" data-act="fin-prev">← 上月</button><button class="btn small" data-act="fin-today">本月</button><button class="btn small" data-act="fin-next">下月 →</button></span></div>`;
   statHtml += `<div style="font-size:28px;font-weight:700;color:var(--red)">¥${stat.expense.toFixed(2)}</div>`;
 
   // 饼状图：分类消费占比
@@ -212,6 +225,20 @@ function renderFinanceBody() {
 
   // 绑定
   body.querySelector('#fin-add').addEventListener('click', () => openRecordModal(null));
+  // 翻月按钮
+  body.querySelectorAll('[data-act="fin-prev"]').forEach((btn) => {
+    btn.addEventListener('click', () => { financeMonthOffset--; renderFinance(); });
+  });
+  body.querySelectorAll('[data-act="fin-next"]').forEach((btn) => {
+    btn.addEventListener('click', () => { financeMonthOffset++; renderFinance(); });
+  });
+  body.querySelectorAll('[data-act="fin-today"]').forEach((btn) => {
+    btn.addEventListener('click', () => { financeMonthOffset = 0; renderFinance(); });
+  });
+
+  // 支出趋势折线图（近12个月各月总支出）
+  renderTrendChart(body);
+
   // 账户卡片点击 → 内联详情页
   body.querySelectorAll('.account-card').forEach((card) => {
     card.addEventListener('click', () => {
@@ -618,4 +645,79 @@ function deleteCategory(cat) {
       openFinanceSettings();
     },
   });
+}
+
+/* ================= 支出趋势折线图 ================= */
+function renderTrendChart(body) {
+  const records = Finance.getRecords();
+  const now = new Date();
+  const data = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const monthExpense = records
+      .filter((r) => r.date && r.date.slice(0, 7) === monthKey && r.type === '支出')
+      .reduce((t, r) => t + Finance.toCNY(+r.amount, r.currency || 'CNY'), 0);
+    data.push({ date: monthKey, cal: monthExpense });
+  }
+  const maxVal = Math.max(...data.map((d) => d.cal), 1);
+  if (data.every((d) => d.cal === 0)) {
+    body.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-title"><span>支出趋势</span></div><div class="empty-hint">暂无支出数据</div></div>`);
+    return;
+  }
+
+  const w = 700, h = 220, pad = { top: 24, right: 20, bottom: 40, left: 50 };
+  const chartW = w - pad.left - pad.right;
+  const chartH = h - pad.top - pad.bottom;
+  const stepX = chartW / Math.max(data.length - 1, 1);
+  const points = data.map((d, i) => ({
+    x: pad.left + i * stepX,
+    y: pad.top + chartH - (d.cal / maxVal) * chartH,
+    cal: d.cal,
+    date: d.date,
+  }));
+
+  const lineD = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaD = `M${points[0].x},${pad.top + chartH} ${points.map((p) => `L${p.x},${p.y}`).join(' ')} L${points[points.length - 1].x},${pad.top + chartH} Z`;
+
+  let yTicks = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = Math.round((maxVal / 4) * i);
+    const y = pad.top + chartH - (val / maxVal) * chartH;
+    yTicks += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-dim)">${val}</text>`;
+    yTicks += `<line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3"/>`;
+  }
+
+  let xLabels = '';
+  points.forEach((p, i) => {
+    const label = p.date.slice(5, 7) + '月';
+    xLabels += `<text x="${p.x}" y="${pad.top + chartH + 18}" text-anchor="${i === 0 ? 'start' : (i === points.length - 1 ? 'end' : 'middle')}" font-size="10" fill="var(--text-dim)">${label}</text>`;
+  });
+
+  let dots = '';
+  points.forEach((p) => {
+    if (p.cal > 0) {
+      const label = p.date.slice(0, 7) + ' ¥' + Math.round(p.cal);
+      dots += `<g class="trend-point">
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--red)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+        <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none" class="tip-bg"/>
+        <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${label}</text>
+        <title>${label}</title>
+      </g>`;
+    }
+  });
+
+  body.insertAdjacentHTML('beforeend', `
+    <div class="card">
+      <div class="card-title"><span>支出趋势（近 12 月）</span></div>
+      <div style="overflow-x:auto;padding:6px 0">
+        <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="min-width:${w}px">
+          <path d="${areaD}" fill="var(--red-soft)" opacity=".4"/>
+          <path d="${lineD}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linejoin="round"/>
+          ${yTicks}
+          ${xLabels}
+          ${dots}
+        </svg>
+      </div>
+    </div>`);
 }
