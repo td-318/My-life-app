@@ -626,7 +626,7 @@ function renderFitnessTrend() {
 function renderTrendChart(data, maxCal, title, granularity) {
   if (data.length === 0) return `<div class="card"><div class="empty-hint">暂无运动数据</div></div>`;
   const goals = Store.get('fitness_goals', {});
-  const w = 700, h = 220, pad = { top: 20, right: 20, bottom: 40, left: 50 };
+  const w = 700, h = 240, pad = { top: 40, right: 20, bottom: 40, left: 50 };
   const chartW = w - pad.left - pad.right;
   const chartH = h - pad.top - pad.bottom;
   const stepX = chartW / Math.max(data.length - 1, 1);
