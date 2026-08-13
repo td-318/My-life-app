@@ -254,6 +254,7 @@ function renderAnimeRank() {
           ${item.image ? `<img src="${item.image}" class="rank-thumb-sm">` : ''}
           <span>${item.name}</span>
           <button class="btn ghost small" data-rank-add="${item.id}">+ 添加</button>
+          <button class="btn ghost small" style="color:var(--red)" data-rank-del="${item.id}">✕</button>
         </div>`;
     });
     html += `</div></div>`;
@@ -329,6 +330,27 @@ function renderAnimeRank() {
       delete r.notes[id];
       Store.set('anime_ranking', r);
       renderAnimeRank();
+    });
+  });
+
+  // 删除作品（从待排名池中彻底删除）
+  document.querySelectorAll('[data-rank-del]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-rank-del');
+      Modal.confirm({
+        title: '删除作品',
+        message: '确定从追番记录中删除该作品吗？',
+        onOk: () => {
+          Store.updateList('anime_items', (list) => list.filter((x) => x.id !== id));
+          // 同时从排名中清理
+          const r = Store.get('anime_ranking', { rank: [], notes: {} });
+          r.rank = r.rank.filter((x) => x !== id);
+          delete r.notes[id];
+          Store.set('anime_ranking', r);
+          renderAnimeRank();
+        },
+      });
     });
   });
 
