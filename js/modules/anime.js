@@ -40,6 +40,7 @@ let animeSearch = '';
 let animeTypeFilter = '全部'; // 类型筛选
 let animeRatingFilter = '全部'; // 评分筛选
 let animeDetailId = null; // 正在查看详情的作品 id
+let animeView = 'list'; // 'list' | 'rank'
 
 function renderAnime() {
   if (Router.current !== 'anime') return;
@@ -47,7 +48,12 @@ function renderAnime() {
   if (animeDetailId) {
     const item = Anime.getItems().find((x) => x.id === animeDetailId);
     if (item) { renderAnimeDetail(item); return; }
-    animeDetailId = null; // 作品被删了，回列表
+    animeDetailId = null;
+  }
+  // 排名页面
+  if (animeView === 'rank') {
+    renderAnimeRank();
+    return;
   }
   const main = document.getElementById('main');
   main.innerHTML = `
@@ -141,7 +147,7 @@ function renderAnimeCards() {
     });
     html += `</div>`;
   }
-  body.innerHTML = html + `<button class="fab" id="anime-add">+</button>`;
+  body.innerHTML = html + `<div style="display:flex;gap:8px;justify-content:center;margin-top:16px"><button class="btn" id="anime-go-rank">🏆 排名管理</button><button class="fab" id="anime-add">+</button></div>`;
 
   // 点击作品卡片 → 详情页
   body.querySelectorAll('.anime-card').forEach((card) => {
@@ -155,9 +161,160 @@ function renderAnimeCards() {
     animeDetailId = 'new';
     renderAnime();
   });
+  body.querySelector('#anime-go-rank')?.addEventListener('click', () => {
+    animeView = 'rank';
+    renderAnime();
+  });
 }
 
-/* ================= 详情页（内联，不是弹窗） ================= */
+/* ================= 排名管理 ================= */
+function renderAnimeRank() {
+  const main = document.getElementById('main');
+  const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
+  const allItems = Anime.getItems();
+  // 确保排名列表中的作品都存在，移除已删除的
+  ranking.rank = ranking.rank.filter((id) => allItems.some((x) => x.id === id));
+  // 不在排名中的作品
+  const unranked = allItems.filter((x) => !ranking.rank.includes(x.id));
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div class="page-title" style="cursor:pointer" id="anime-rank-back">← 返回列表</div>
+      <div class="page-title">🏆 我的排名</div>
+    </div>
+    <div id="anime-rank-body"></div>
+  `;
+  main.querySelector('#anime-rank-back').addEventListener('click', () => {
+    animeView = 'list';
+    renderAnime();
+  });
+
+  const body = document.getElementById('anime-rank-body');
+  let html = '';
+
+  // 已排名列表（拖拽排序）
+  if (ranking.rank.length > 0) {
+    html += `<div class="card"><div class="card-title"><span>已排名</span></div><div class="rank-list" id="rank-list">`;
+    ranking.rank.forEach((id, idx) => {
+      const item = allItems.find((x) => x.id === id);
+      if (!item) return;
+      const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+      const isTop3 = idx < 3;
+      html += `
+        <div class="rank-item ${isTop3 ? 'rank-top3' : ''}" draggable="true" data-rank-id="${id}">
+          <div class="rank-drag">⠿</div>
+          <div class="rank-medal">${medal}</div>
+          ${item.image ? `<img src="${item.image}" class="rank-thumb">` : ''}
+          <div class="rank-info">
+            <div class="rank-name">${item.name}</div>
+            <div class="rank-meta">${item.type} · ${item.rating ? item.rating + '分' : '未评分'}</div>
+            <input class="rank-note" type="text" placeholder="为什么排这个名次…" value="${ranking.notes[id] || ''}" data-note-id="${id}">
+          </div>
+          <button class="btn ghost small rank-remove" data-rank-rm="${id}">✕</button>
+        </div>`;
+    });
+    html += `</div></div>`;
+  } else {
+    html += `<div class="card"><div class="empty-hint big">还没有排名。从下方拖拽作品到排名区，或者点击「+ 添加到排名」。</div></div>`;
+  }
+
+  // 未排名作品
+  if (unranked.length > 0) {
+    html += `<div class="card"><div class="card-title"><span>待排名作品</span></div><div class="rank-pool" id="rank-pool">`;
+    unranked.forEach((item) => {
+      html += `
+        <div class="rank-pool-item" draggable="true" data-pool-id="${item.id}">
+          ${item.image ? `<img src="${item.image}" class="rank-thumb-sm">` : ''}
+          <span>${item.name}</span>
+          <button class="btn ghost small" data-rank-add="${item.id}">+ 添加</button>
+        </div>`;
+    });
+    html += `</div></div>`;
+  } else {
+    html += `<div class="card"><div class="empty-hint">所有作品都已排名。</div></div>`;
+  }
+
+  body.innerHTML = html;
+
+  // 拖拽排序
+  let dragSrcId = null;
+  document.querySelectorAll('.rank-item[draggable]').forEach((el) => {
+    el.addEventListener('dragstart', (e) => {
+      dragSrcId = el.getAttribute('data-rank-id');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragover', (e) => e.preventDefault());
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const targetId = el.getAttribute('data-rank-id');
+      if (!dragSrcId || dragSrcId === targetId) return;
+      const r = Store.get('anime_ranking', { rank: [], notes: {} });
+      const srcIdx = r.rank.indexOf(dragSrcId);
+      const tgtIdx = r.rank.indexOf(targetId);
+      if (srcIdx === -1 || tgtIdx === -1) return;
+      r.rank.splice(srcIdx, 1);
+      r.rank.splice(tgtIdx, 0, dragSrcId);
+      Store.set('anime_ranking', r);
+      renderAnimeRank();
+    });
+  });
+
+  // 从池拖拽到排名
+  document.querySelectorAll('.rank-pool-item[draggable]').forEach((el) => {
+    el.addEventListener('dragstart', (e) => {
+      dragSrcId = el.getAttribute('data-pool-id');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+  });
+  const rankList = document.getElementById('rank-list');
+  if (rankList) {
+    rankList.addEventListener('dragover', (e) => e.preventDefault());
+    rankList.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (!dragSrcId) return;
+      const r = Store.get('anime_ranking', { rank: [], notes: {} });
+      if (!r.rank.includes(dragSrcId)) {
+        r.rank.push(dragSrcId);
+        Store.set('anime_ranking', r);
+      }
+      renderAnimeRank();
+    });
+  }
+
+  // 按钮添加
+  document.querySelectorAll('[data-rank-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-rank-add');
+      const r = Store.get('anime_ranking', { rank: [], notes: {} });
+      if (!r.rank.includes(id)) r.rank.push(id);
+      Store.set('anime_ranking', r);
+      renderAnimeRank();
+    });
+  });
+
+  // 移除
+  document.querySelectorAll('[data-rank-rm]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-rank-rm');
+      const r = Store.get('anime_ranking', { rank: [], notes: {} });
+      r.rank = r.rank.filter((x) => x !== id);
+      delete r.notes[id];
+      Store.set('anime_ranking', r);
+      renderAnimeRank();
+    });
+  });
+
+  // 排名理由自动保存
+  document.querySelectorAll('.rank-note').forEach((input) => {
+    input.addEventListener('change', () => {
+      const id = input.getAttribute('data-note-id');
+      const r = Store.get('anime_ranking', { rank: [], notes: {} });
+      r.notes[id] = input.value.trim();
+      Store.set('anime_ranking', r);
+    });
+  });
+}
 function renderAnimeDetail(item) {
   const isNew = !item || !item.id || item.id === 'new';
   const main = document.getElementById('main');

@@ -294,6 +294,34 @@ body {
 .anime-card .anime-meta { font-size: 12px; color: var(--text-dim); }
 .anime-card .stars { color: var(--amber); }
 
+/* ===== 排名管理 ===== */
+.rank-list { display: flex; flex-direction: column; gap: 6px; }
+.rank-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+  cursor: grab; transition: border-color .15s, box-shadow .15s;
+}
+.rank-item:hover { border-color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.rank-item.rank-top3 {
+  border-color: var(--amber); background: var(--amber-soft);
+  box-shadow: 0 0 0 1px var(--amber);
+}
+.rank-drag { font-size: 18px; color: var(--text-dim); cursor: grab; }
+.rank-medal { font-size: 20px; min-width: 32px; text-align: center; }
+.rank-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
+.rank-thumb-sm { width: 28px; height: 28px; border-radius: 4px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
+.rank-info { flex: 1; min-width: 0; }
+.rank-name { font-weight: 600; font-size: 14px; }
+.rank-meta { font-size: 11px; color: var(--text-dim); }
+.rank-note { width: 100%; margin-top: 4px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; box-sizing: border-box; }
+.rank-pool { display: flex; flex-wrap: wrap; gap: 8px; }
+.rank-pool-item {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+  border: 1px dashed var(--border); border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+.rank-pool-item:hover { border-color: var(--accent); }
+.rank-remove { color: var(--red); }
+
 /* ===== 账户卡片（记账） ===== */
 .account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .account-card { cursor: pointer; position: relative; }
