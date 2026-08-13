@@ -191,7 +191,10 @@ function ensureAnimeFab() {
 function renderAnimeRank() {
   const main = document.getElementById('main');
   const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
-  const allItems = Anime.getItems();
+  // 强制清理所有排球少年相关数据
+  const allItems = Anime.getItems().filter((x) => x.name !== '排球少年');
+  Store.set('anime_items', allItems);
+  Object.keys(ranking.notes).forEach((id) => { if (ranking.notes[id] && ranking.notes[id].includes('排球少年')) delete ranking.notes[id]; });
   // 去重（按 name 去重，同名作品只显示一次）
   const seenNames = new Set();
   const uniqueItems = allItems.filter((x) => { const dup = seenNames.has(x.name); seenNames.add(x.name); return !dup; });
@@ -341,9 +344,10 @@ function renderAnimeRank() {
       Modal.confirm({
         title: '删除作品',
         message: '确定从追番记录中删除该作品吗？',
+        okText: '删除',
+        danger: true,
         onOk: () => {
           Store.updateList('anime_items', (list) => list.filter((x) => x.id !== id));
-          // 同时从排名中清理
           const r = Store.get('anime_ranking', { rank: [], notes: {} });
           r.rank = r.rank.filter((x) => x !== id);
           delete r.notes[id];
