@@ -245,6 +245,7 @@ body {
 .cal-bar.workout { background: var(--green); }
 /* 健身月历中的训练计划文本标签 */
 .cal-bar.fit-label { width: auto; height: auto; border-radius: 3px; padding: 1px 5px; font-size: 10px; line-height: 1.4; background: var(--green-soft); color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cal-bar.fit-label.rec { background: var(--accent-soft); color: var(--accent); }
 .cal-more { font-size: 10px; color: var(--text-dim); margin-left: 2px; align-self: center; }
 
 /* ===== 课表网格 ===== */

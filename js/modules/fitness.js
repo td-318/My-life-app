@@ -724,10 +724,15 @@ function renderFitnessWeek() {
   const leading = Utils.weekdayOf(firstOfMonth) - 1; // 周一为第一天
   const gridStart = Utils.addDays(firstOfMonth, -leading);
 
-  // 按日期聚合计划
+  // 按日期聚合计划 + 打卡记录
   const byDate = {};
   Fitness.getPlan().forEach((p) => {
-    (byDate[p.date] = byDate[p.date] || []).push(p);
+    (byDate[p.date] = byDate[p.date] || []).push({ type: 'plan', label: p.parts.join('+'), time: p.startTime || '' });
+  });
+  Fitness.getRecords().forEach((r) => {
+    if (r.date && (r.exerciseName || r.parts.length)) {
+      (byDate[r.date] = byDate[r.date] || []).push({ type: 'record', label: r.exerciseName || r.parts.join('+'), time: r.startTime || '' });
+    }
   });
 
   let html = `
@@ -753,12 +758,13 @@ function renderFitnessWeek() {
     const inMonth = d.slice(0, 7) === `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}`;
     const isToday = d === today;
     const dayPlans = byDate[d] || [];
-    // 训练计划显示：日期+部位名称，最多2条，超出显示 +N 更多
+    // 训练计划显示：计划+打卡记录，最多2条，超出显示 +N 更多
     let bars = '';
     if (dayPlans.length) {
       const shown = dayPlans.slice(0, 2);
-      shown.forEach((p) => {
-        bars += `<div class="cal-bar fit-label" title="${p.startTime || ''} ${p.parts.join('+')}">${p.parts.join('+')}${p.startTime ? ' ' + p.startTime : ''}</div>`;
+      shown.forEach((item) => {
+        const cls = item.type === 'plan' ? 'fit-label' : 'fit-label rec';
+        bars += `<div class="cal-bar ${cls}" title="${item.time} ${item.label}">${item.label}${item.time ? ' ' + item.time : ''}</div>`;
       });
       if (dayPlans.length > 2) bars += `<span class="cal-more">+${dayPlans.length - 2} 更多</span>`;
     }
@@ -770,28 +776,35 @@ function renderFitnessWeek() {
   }
   html += `</div>`;
 
-  // 下方列出本月已有的训练计划，便于编辑/删除
+  // 下方列出本月已有的训练计划 + 打卡记录，便于查看
   const monthKey = `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}`;
-  const monthPlans = Fitness.getPlan()
+  const monthItems = [];
+  Fitness.getPlan()
     .filter((p) => p.date && p.date.slice(0, 7) === monthKey)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || ''));
+    .forEach((p) => {
+      monthItems.push({ type: 'plan', id: p.id, date: p.date, title: p.parts.join(' + '), sub: (p.startTime ? p.startTime + (p.endTime ? ' - ' + p.endTime : '') : '') + ' · 约' + Fitness.planDuration(p) + '分钟' + (p.note ? ' · ' + p.note : ''), plan: p });
+    });
+  Fitness.getRecords()
+    .filter((r) => r.date && r.date.slice(0, 7) === monthKey && (r.exerciseName || r.parts.length))
+    .forEach((r) => {
+      monthItems.push({ type: 'record', id: r.id, date: r.date, title: r.exerciseName || r.parts.join(' + '), sub: r.duration + '分钟' + (r.calories ? ' · ' + r.calories + 'kcal' : '') + (r.note ? ' · ' + r.note : ''), plan: null });
+    });
+  monthItems.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 
-  html += `<div class="card"><div class="card-title"><span>本月训练计划</span></div>`;
-  if (monthPlans.length === 0) {
-    html += `<div class="empty-hint">本月还没有训练计划。<br>在上方日历里点击某天，即可添加那天的训练。</div>`;
+  html += `<div class="card"><div class="card-title"><span>本月训练计划与记录</span></div>`;
+  if (monthItems.length === 0) {
+    html += `<div class="empty-hint">本月还没有训练。<br>在上方日历里点击某天添加计划，或在打卡记录页记录训练。</div>`;
   } else {
     html += `<div class="list">`;
-    monthPlans.forEach((p) => {
+    monthItems.forEach((item) => {
+      const tag = item.type === 'plan' ? '<span style="color:var(--green);font-size:11px">📋 计划</span>' : '<span style="color:var(--accent);font-size:11px">✅ 记录</span>';
       html += `
-        <div class="row" data-planid="${p.id}">
+        <div class="row" data-planid="${item.plan ? item.plan.id : ''}">
           <div class="row-main">
-            <div class="row-title">${p.date} · ${p.parts.join(' + ')}</div>
-            <div class="row-sub">${p.startTime ? p.startTime + (p.endTime ? ' - ' + p.endTime : '') : ''} · 约${Fitness.planDuration(p)}分钟${p.note ? ' · ' + p.note : ''}</div>
+            <div class="row-title">${item.date} · ${item.title} ${tag}</div>
+            <div class="row-sub">${item.sub}</div>
           </div>
-          <div class="row-actions">
-            <button class="btn ghost small" data-act="edit-plan">编辑</button>
-            <button class="btn ghost small" data-act="del-plan">删除</button>
-          </div>
+          ${item.plan ? `<div class="row-actions"><button class="btn ghost small" data-act="edit-plan">编辑</button><button class="btn ghost small" data-act="del-plan">删除</button></div>` : ''}
         </div>`;
     });
     html += `</div>`;
