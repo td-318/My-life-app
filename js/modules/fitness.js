@@ -676,8 +676,8 @@ function renderTrendChart(data, maxCal, title, granularity) {
       let dateLabel = granularity === 'monthly' ? `${+p.date.slice(5,7)}月` : p.date;
       dots += `<g class="trend-point">
         <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--green)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
-        <rect x="${p.x - 36}" y="${p.y - 28}" width="72" height="22" rx="4" fill="rgba(0,0,0,.75)" style="opacity:0;pointer-events:none" class="tip-bg"/>
-        <text x="${p.x}" y="${p.y - 13}" text-anchor="middle" font-size="11" fill="#fff" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${dateLabel} ${p.cal} kcal</text>
+        <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)" class="tip-bg"/>
+        <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${dateLabel} ${p.cal} kcal</text>
         <title>${dateLabel} ${p.cal} kcal</title>
       </g>`;
     }
