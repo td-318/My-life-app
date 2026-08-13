@@ -297,7 +297,7 @@ body {
 .account-card { cursor: pointer; position: relative; }
 
 /* ===== 折线图容器 ===== */
-.svg-chart { width: 100%; height: 140px; display: block; }
+.svg-chart { width: 100%; height: 200px; display: block; }
 .flow-underline { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
 
 /* 搜索框 */

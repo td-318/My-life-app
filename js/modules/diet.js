@@ -180,20 +180,22 @@ function renderWeightCard() {
       <div class="card-title"><span>体重趋势</span><span class="sub">${recent}</span>
         <button class="btn small" id="add-weight">+ 记录体重</button>
       </div>
-      <svg class="svg-chart" viewBox="0 0 600 140" preserveAspectRatio="none">${chart}</svg>
+      <svg class="svg-chart" viewBox="0 0 600 200" preserveAspectRatio="xMidYMid meet">${chart}</svg>
     </div>`;
 }
 
 function drawWeightLine(weights) {
-  const W = 600, H = 140, pad = 8;
+  const W = 600, H = 200, pad = { top: 24, right: 20, bottom: 30, left: 50 };
   const vals = weights.map((w) => w.weight);
   const min = Math.min(...vals) - 1;
   const max = Math.max(...vals) + 1;
   const range = max - min || 1;
-  const stepX = (W - pad * 2) / (weights.length - 1 || 1);
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+  const stepX = chartW / (weights.length - 1 || 1);
   const pt = (i) => {
-    const x = pad + i * stepX;
-    const y = H - pad - ((vals[i] - min) / range) * (H - pad * 2);
+    const x = pad.left + i * stepX;
+    const y = pad.top + chartH - ((vals[i] - min) / range) * chartH;
     return { x: x.toFixed(1), y: y.toFixed(1) };
   };
   // 贝塞尔平滑曲线路径
@@ -211,6 +213,22 @@ function drawWeightLine(weights) {
       pathD += ` C${cx1},${cy1} ${cx2},${cy2} ${p.x},${p.y}`;
     }
   });
+  // Y轴刻度（5等分）
+  let yTicks = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = (min + (range / 4) * i).toFixed(1);
+    const y = pad.top + chartH - ((+val - min) / range) * chartH;
+    yTicks += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-dim)">${val}</text>`;
+    yTicks += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3"/>`;
+  }
+  // X轴标签
+  let xLabels = '';
+  weights.forEach((w, i) => {
+    if (i === 0 || i === weights.length - 1 || i % Math.max(1, Math.floor(weights.length / 6)) === 0) {
+      const p = pt(i);
+      xLabels += `<text x="${p.x}" y="${pad.top + chartH + 18}" text-anchor="${i === 0 ? 'start' : (i === weights.length - 1 ? 'end' : 'middle')}" font-size="10" fill="var(--text-dim)">${w.date.slice(5)}</text>`;
+    }
+  });
   // 圆点 + hover tooltip
   let circles = '';
   weights.forEach((w, i) => {
@@ -224,6 +242,8 @@ function drawWeightLine(weights) {
   });
   return `
     <path d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+    ${yTicks}
+    ${xLabels}
     ${circles}`;
 }
 
