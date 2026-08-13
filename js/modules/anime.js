@@ -189,11 +189,13 @@ function renderAnimeRank() {
   const main = document.getElementById('main');
   const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
   const allItems = Anime.getItems();
-  // 去重
+  // 去重（按 id，确保每个作品只出现一次）
+  const seenIds = new Set();
+  const uniqueItems = allItems.filter((x) => { const dup = seenIds.has(x.id); seenIds.add(x.id); return !dup; });
   ranking.rank = [...new Set(ranking.rank)];
-  ranking.rank = ranking.rank.filter((id) => allItems.some((x) => x.id === id));
+  ranking.rank = ranking.rank.filter((id) => uniqueItems.some((x) => x.id === id));
   // 不在排名中的作品
-  const unranked = allItems.filter((x) => !ranking.rank.includes(x.id));
+  const unranked = uniqueItems.filter((x) => !ranking.rank.includes(x.id));
 
   main.innerHTML = `
     <div class="page-head">
