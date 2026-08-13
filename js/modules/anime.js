@@ -46,6 +46,7 @@ function renderAnime() {
   if (Router.current !== 'anime') return;
   // 如果正在查看详情，渲染详情页
   if (animeDetailId) {
+    if (animeDetailId === 'new') { renderAnimeDetail(null); return; }
     const item = Anime.getItems().find((x) => x.id === animeDetailId);
     if (item) { renderAnimeDetail(item); return; }
     animeDetailId = null;
@@ -165,11 +166,7 @@ function renderAnimeCards() {
       renderAnime();
     });
   });
-  body.querySelector('#anime-add').addEventListener('click', () => {
-    animeDetailId = 'new';
-    renderAnime();
-  });
-}
+} // end renderAnimeCards
 
 /* 确保 FAB 存在 */
 function ensureAnimeFab() {
