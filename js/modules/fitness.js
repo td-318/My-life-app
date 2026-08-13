@@ -313,8 +313,10 @@ function fitnessTodayBar(today) {
 function renderFitnessRecords() {
   const parts = Fitness.getParts();
   const filter = fitnessFilter;
-  let records = Fitness.getRecords();
-  // 按日期倒序，同日按创建时间倒序
+  // 只显示选中日期（fitRingDate）的记录
+  const selectedDate = fitRingDate || Utils.today();
+  let records = Fitness.getRecords().filter((r) => r.date === selectedDate);
+  // 按创建时间倒序
   records = records.sort(
     (a, b) =>
       b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)
@@ -331,7 +333,7 @@ function renderFitnessRecords() {
 
   let listHtml = '';
   if (records.length === 0) {
-    listHtml = `<div class="empty-hint big">还没有打卡记录。<br>点击上方「+ 记录训练」开始记录，或切换到「训练计划」在日历上提前规划。</div>`;
+    listHtml = `<div class="empty-hint big">${Utils.dateTitle(selectedDate)} 还没有打卡记录。<br>点击上方「+ 记录训练」开始记录，或切换到「训练计划」在日历上提前规划。</div>`;
   } else {
     listHtml = `<div class="list">`;
     records
