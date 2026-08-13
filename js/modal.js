@@ -31,7 +31,6 @@ const Modal = {
     let newHtml = `
       <div class="modal-head">
         <h3>${opts.title}</h3>
-        <button class="modal-close" data-act="cancel">&times;</button>
       </div>
       <div class="modal-body">${opts.body}</div>
       <div class="modal-foot">
@@ -63,7 +62,6 @@ const Modal = {
     this.box.innerHTML = `
       <div class="modal-head">
         <h3>${title || '确认'}</h3>
-        <button class="modal-close" data-act="cancel">&times;</button>
       </div>
       <div class="modal-body">${message}</div>
       <div class="modal-foot">

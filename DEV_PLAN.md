@@ -283,6 +283,15 @@ my-life-app/
 - 技术：新增 `.ht-chip`/`.ht-bar`/`.ht-tag`、`.ts-bar`/`.ts-body`/`.ts-done`、`.cal-grid`/`.cal-cell`/`.cal-date`/`.cal-bar`/`.cal-more` 等 CSS；`schedule.js` 新增 `renderCalendarView`/`bindCalendarView`（注意月历按钮 id 用 `cal-prev`/`cal-next`/`cal-today`，与绑定选择器一致）
 - **验收**：headless Chrome 实测 0 JS 报错；首页 chip 展示课程+临时+训练、课程蓝色条可见；四卡 2 列；日程模块三页签；月历 42 格、今天高亮、今天格内有课程蓝条；点击某天进入当天计划；翻月（上一月/下一月/回今天）正常
 
+### 阶段 11（补充迭代）：健身模块改版 —— 运动消耗圆环 + 训练月历 + 打卡按钮上移 + 弹窗去 ✕
+用户针对健身模块提出 4 点调整：
+- [x] **弹窗去掉右上角 ✕**：所有新增/编辑弹窗的右上角 ✕ 与底部「取消」重复，统一移除，只保留「取消」
+- [x] **打卡添加按钮上移**：健身「打卡记录」页顶部新增「+ 记录训练」按钮，替代右下角 FAB（右下角 + 已归属于记账模块），空态引导文案同步更新
+- [x] **训练统计 → 运动消耗卡路里圆环**：健身模块顶部统计替换为运动消耗卡路里圆环（复用 `diet-ring`/`Utils.ringSVG`），设置今日运动目标 `fitness_goal: { calories }`，达成填满、超出变绿并提示「已达成并超出 X kcal」；本周 7 天打卡条保留
+- [x] **每周计划 → 训练月历**：`fitness_plan` 由按 weekday 改为**按具体日期** `{ id, date(YYYY-MM-DD), startTime, endTime, parts[], note }`；「训练计划」页签改为**月历视图**（复用 schedule 月历的 `cal-*` 结构，42 格、今天高亮、有计划的日期显示绿色 `cal-bar.workout`，翻月/回今天按钮 `data-act="cal-prev|cal-today|cal-next"`），点击某天弹出该日「新增训练计划」；下方列出本月计划可编辑/删除
+- 技术：`getPlanItemsForDay(dateStr)` 由 `p.weekday===weekday` 改为 `p.date===dateStr`；`setPlanDone`/自动打卡仍按 (planId,date) 幂等；`getTodaySchedule`/首页联动不变
+- **验收**：headless Chrome 实测 0 JS 报错；打卡页有顶部按钮、无右下角 FAB；圆环显示今日消耗、超目标变绿；训练计划页签为月历、点击某天可新增、当日有绿条；新增计划出现在首页/今日日程时间轴
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

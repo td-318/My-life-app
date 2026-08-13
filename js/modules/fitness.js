@@ -1,5 +1,5 @@
 /* ===== 健身模块 =====
- * - 每周训练计划 fitness_plan：{ id, weekday(1-7), startTime, endTime, parts[], note }
+ * - 训练计划 fitness_plan：{ id, date(YYYY-MM-DD), startTime, endTime, parts[], note }
  * - 训练计划完成记录 fitness_plan_done：{ id, planId, date, createdAt }
  * - 打卡记录 fitness_records：
  *     { id, date, startTime, parts[], duration, intensity('轻松'|'适中'|'力竭'), note, source('manual'|'auto'), planId?, planDoneId?, createdAt }
@@ -28,16 +28,15 @@ const Fitness = {
   },
 
   /**
-   * 返回某一天（按 weekday）的健身计划项，合并完成态。
-   * 供 getTodaySchedule() / 首页调用。
+   * 返回某一天（按具体 date）的健身计划项，合并完成态。
+   * 供 getTodaySchedule() / 首页 / 健身月历调用。
    */
   getPlanItemsForDay(dateStr) {
-    const weekday = Utils.weekdayOf(dateStr);
     const doneSet = new Set(
       this.getDone().filter((d) => d.date === dateStr).map((d) => d.planId)
     );
     return this.getPlan()
-      .filter((p) => p.weekday === weekday)
+      .filter((p) => p.date === dateStr)
       .map((p) => ({
         ...p,
         duration: this.planDuration(p),
@@ -168,12 +167,13 @@ function renderFitness() {
     <div id="fitness-stats"></div>
     <div class="tabs" id="fitness-tabs">
       <span class="tab active" data-view="records">打卡记录</span>
-      <span class="tab" data-view="week">每周计划</span>
+      <span class="tab" data-view="week">训练计划</span>
     </div>
     <div id="fitness-body"></div>
   `;
 
   renderFitnessStats();
+  bindFitnessStats();
 
   const tabs = main.querySelectorAll('#fitness-tabs .tab');
   const body = document.getElementById('fitness-body');
@@ -191,17 +191,90 @@ function renderFitness() {
   show('records');
 }
 
-/* ---------- 顶部统计 ---------- */
+/* ---------- 顶部统计（运动消耗卡路里圆环） ---------- */
 function renderFitnessStats() {
-  const stats = Fitness.getWeeklyFitnessSummary();
-  const parts = Fitness.getParts();
-  // 7天打卡日历条
+  const today = Utils.today();
+  // 计算今日运动卡路里（手记打卡 + 勾选完成自动生成的部分）
+  const todayRecords = Fitness.getRecords().filter((r) => r.date === today);
+  const todayCal = todayRecords.reduce((t, r) => t + (r.calories || 0), 0);
+  // 今日运动目标（fitness_goal）
+  const goal = Store.get('fitness_goal', {});
+  const goalCal = goal.calories || 0;
+  const over = goalCal > 0 && todayCal > goalCal;
+  const pct = goalCal > 0 ? Math.min(100, (todayCal / goalCal) * 100) : 0;
+
+  const calHtml = fitnessTodayBar();
+
+  document.getElementById('fitness-stats').innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>运动消耗卡路里</span><span class="sub">${Utils.dateTitle(today)}</span></div>
+      <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+        ${
+          goalCal > 0
+            ? `
+              <div class="diet-ring-wrap">
+                ${Utils.ringSVG({ size: 150, thickness: 13, pct, over, color: over ? 'var(--green)' : 'var(--accent)' })}
+                <div class="diet-ring-center">
+                  <div class="diet-ring-num" style="${over ? 'color:var(--green)' : ''}">${todayCal}</div>
+                  <div class="diet-ring-lbl">/ ${goalCal} kcal</div>
+                </div>
+              </div>
+              ${
+                over
+                  ? `<div class="hint" style="color:var(--green);font-weight:600">已达成并超出目标 ${todayCal - goalCal} kcal 🎉</div>`
+                  : `<div class="hint">达成目标圆环填满，超出会变绿</div>`
+              }
+              <div style="flex:1;min-width:180px">
+                <div class="progress" style="max-width:280px">
+                  <div style="width:${pct}%;background:${over ? 'var(--green)' : 'var(--accent)'}"></div>
+                </div>
+                <button class="btn small" id="fit-set-goal" style="margin-top:10px">调整今日目标</button>
+              </div>
+            `
+            : `
+              <div style="flex:1;min-width:180px">
+                <div class="empty-hint" style="padding:6px 0">还没设置今日运动目标。<br>设定后圆环会显示今日消耗进度。</div>
+                <button class="btn small primary" id="fit-set-goal" style="margin-top:10px">设置今日运动目标</button>
+              </div>
+            `
+        }
+      </div>
+      ${calHtml}
+    </div>`;
+}
+
+function bindFitnessStats() {
+  const btn = document.getElementById('fit-set-goal');
+  if (btn) btn.addEventListener('click', openFitnessGoalModal);
+}
+
+function openFitnessGoalModal() {
+  const goal = Store.get('fitness_goal', {});
+  const body = `
+    <div class="field"><label>今日运动目标（kcal）</label>
+      <input type="number" id="fit-goal" value="${goal.calories || ''}" min="0" placeholder="如 300"></div>
+    <div class="hint">达成目标圆环填满；超出会变绿，表示完成得很棒。</div>`;
+  Modal.open({
+    title: '设置今日运动目标',
+    body,
+    confirmText: '保存',
+    onConfirm() {
+      const v = document.getElementById('fit-goal').value.trim();
+      const calories = v === '' ? 0 : +v;
+      if (v !== '' && (!calories || calories < 0)) { alert('请输入有效的卡路里'); return false; }
+      Store.set('fitness_goal', { calories });
+      renderFitness();
+    },
+  });
+}
+
+/* 本周 7 天打卡日历条（原统计的周概览） */
+function fitnessTodayBar() {
   const today = Utils.today();
   const wd = Utils.weekdayOf(today);
   const monday = Utils.addDays(today, -(wd - 1));
   const recordDates = new Set(Fitness.getRecords().map((r) => r.date));
-
-  let calHtml = `<div style="display:flex;gap:4px;margin-top:10px">`;
+  let calHtml = `<div style="display:flex;gap:4px;margin-top:14px">`;
   for (let i = 0; i < 7; i++) {
     const d = Utils.addDays(monday, i);
     const trained = recordDates.has(d);
@@ -214,17 +287,7 @@ function renderFitnessStats() {
       </div>`;
   }
   calHtml += `</div>`;
-
-  document.getElementById('fitness-stats').innerHTML = `
-    <div class="card">
-      <div class="card-title"><span>训练统计</span><span class="sub">今日 ${Utils.dateTitle(Utils.today())}</span></div>
-      <div class="stat-row">
-        <div class="stat-block"><div class="num">${stats.weekDays}</div><div class="lbl">本周训练天数</div></div>
-        <div class="stat-block"><div class="num">${stats.monthDays}</div><div class="lbl">本月训练天数</div></div>
-        <div class="stat-block"><div class="num">${parts.length}</div><div class="lbl">部位标签数</div></div>
-      </div>
-      ${calHtml}
-    </div>`;
+  return calHtml;
 }
 
 /* ================= 打卡记录视图 ================= */
@@ -244,11 +307,12 @@ function renderFitnessRecords() {
       <span class="chip ${filter === '全部' ? 'selected' : ''}" data-filter="全部">全部</span>
       ${parts.map((p) => `<span class="chip ${filter === p ? 'selected' : ''}" data-filter="${p}">${p}</span>`).join('')}
       <button class="btn small" id="add-part">+ 新增部位</button>
+      <button class="btn small primary" id="add-checkin" style="margin-left:auto">+ 记录训练</button>
     </div>`;
 
   let listHtml = '';
   if (records.length === 0) {
-    listHtml = `<div class="empty-hint big">还没有打卡记录。<br>点击右下角 + 快速打卡，或在上方跳转每周计划。</div>`;
+    listHtml = `<div class="empty-hint big">还没有打卡记录。<br>点击上方「+ 记录训练」开始记录，或切换到「训练计划」在日历上提前规划。</div>`;
   } else {
     listHtml = `<div class="list">`;
     records
@@ -269,8 +333,7 @@ function renderFitnessRecords() {
     listHtml += `</div>`;
   }
 
-  return filterHtml + `<div class="card">${listHtml}</div>` +
-    `<button class="fab" id="fi-add">+</button>`;
+  return filterHtml + `<div class="card">${listHtml}</div>`;
 }
 
 function bindFitnessBody(view) {
@@ -287,9 +350,9 @@ function bindFitnessBody(view) {
     const addPart = document.getElementById('add-part');
     if (addPart) addPart.addEventListener('click', addPartPrompt);
 
-    // 新增打卡
-    const fab = document.getElementById('fi-add');
-    if (fab) fab.addEventListener('click', () => openRecordModal(null));
+    // 新增打卡（顶部按钮，不用右下角 FAB）
+    const addCheckin = document.getElementById('add-checkin');
+    if (addCheckin) addCheckin.addEventListener('click', () => openRecordModal(null));
 
     // 编辑/删除
     body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
@@ -307,7 +370,30 @@ function bindFitnessBody(view) {
       });
     });
   } else {
-    // 每周计划视图
+    // 健身月历视图
+    body.querySelector('button[data-act="cal-prev"]').addEventListener('click', () => {
+      fitCalMonth--;
+      if (fitCalMonth < 0) { fitCalMonth = 11; fitCalYear--; }
+      renderFitness();
+    });
+    body.querySelector('button[data-act="cal-next"]').addEventListener('click', () => {
+      fitCalMonth++;
+      if (fitCalMonth > 11) { fitCalMonth = 0; fitCalYear++; }
+      renderFitness();
+    });
+    body.querySelector('button[data-act="cal-today"]').addEventListener('click', () => {
+      const n = new Date();
+      fitCalYear = n.getFullYear();
+      fitCalMonth = n.getMonth();
+      renderFitness();
+    });
+    // 点击某天 → 打开该天的新增计划弹窗
+    body.querySelectorAll('.cal-cell').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        openPlanModal(null, cell.getAttribute('data-date'));
+      });
+    });
+    // 下方列出本月计划，便于编辑/删除
     body.querySelectorAll('[data-act="edit-plan"]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const id = e.target.closest('.row').getAttribute('data-planid');
@@ -322,8 +408,6 @@ function bindFitnessBody(view) {
         if (plan) deletePlan(plan);
       });
     });
-    const addPlan = document.getElementById('fi-add-plan');
-    if (addPlan) addPlan.addEventListener('click', () => openPlanModal(null));
   }
 }
 
@@ -440,22 +524,80 @@ function selectedRadio(group) {
   return el ? el.getAttribute('data-intensity') : null;
 }
 
-/* ================= 每周计划视图 ================= */
-function renderFitnessWeek() {
-  const plan = Fitness.getPlan();
-  // 按 weekday, startTime 排序
-  const sorted = [...plan].sort((a, b) => a.weekday - b.weekday || (a.startTime || '').localeCompare(b.startTime || ''));
+/* ================= 健身月历视图 ================= */
+let fitCalYear = 0; // 健身月历当前年
+let fitCalMonth = 0; // 健身月历当前月（0-11）
 
-  let html = `<div class="card">`;
-  if (sorted.length === 0) {
-    html += `<div class="empty-hint big">还没有每周训练计划。<br>点击右下角 + 添加计划，计划会自动出现在对应日期的「今日日程」里。</div>`;
+function renderFitnessWeek() {
+  const today = Utils.today();
+  if (fitCalYear === 0 || fitCalMonth === 0) {
+    const now = new Date();
+    fitCalYear = now.getFullYear();
+    fitCalMonth = now.getMonth();
+  }
+  const firstOfMonth = `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}-01`;
+  const leading = Utils.weekdayOf(firstOfMonth) - 1; // 周一为第一天
+  const gridStart = Utils.addDays(firstOfMonth, -leading);
+
+  // 按日期聚合计划
+  const byDate = {};
+  Fitness.getPlan().forEach((p) => {
+    (byDate[p.date] = byDate[p.date] || []).push(p);
+  });
+
+  let html = `
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between">
+        <span style="font-size:16px;font-weight:700">${fitCalYear}年${fitCalMonth + 1}月 · 训练计划</span>
+        <span class="date-nav">
+          <button class="btn small" data-act="cal-prev">← 上一月</button>
+          <button class="btn small" data-act="cal-today" style="min-width:70px">回今天</button>
+          <button class="btn small" data-act="cal-next">下一月 →</button>
+        </span>
+      </div>
+      <div class="hint">点击某天即可添加那天的训练计划，计划会自动出现在对应日期的「今日日程」里。</div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-head"></div>`;
+  Utils.weekNames().forEach((name) => {
+    html += `<div class="cal-head">${name}</div>`;
+  });
+  for (let i = 0; i < 42; i++) {
+    const d = Utils.addDays(gridStart, i);
+    const dNum = +d.slice(8);
+    const inMonth = d.slice(0, 7) === `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}`;
+    const isToday = d === today;
+    const dayPlans = byDate[d] || [];
+    // 彩色小条：有训练计划的日子显示绿条
+    let bars = '';
+    if (dayPlans.length) {
+      bars = `<span class="cal-bar workout" title="${dayPlans.map((p) => (p.startTime || '') + ' ' + p.parts.join('+')).join('\n')}"></span>`;
+      if (dayPlans.length > 1) bars += `<span class="cal-more">+${dayPlans.length - 1}</span>`;
+    }
+    html += `
+      <div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''}" data-date="${d}">
+        <div class="cal-date">${dNum}</div>
+        <div class="cal-bars">${bars}</div>
+      </div>`;
+  }
+  html += `</div>`;
+
+  // 下方列出本月已有的训练计划，便于编辑/删除
+  const monthKey = `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}`;
+  const monthPlans = Fitness.getPlan()
+    .filter((p) => p.date && p.date.slice(0, 7) === monthKey)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || '').localeCompare(b.startTime || ''));
+
+  html += `<div class="card"><div class="card-title"><span>本月训练计划</span></div>`;
+  if (monthPlans.length === 0) {
+    html += `<div class="empty-hint">本月还没有训练计划。<br>在上方日历里点击某天，即可添加那天的训练。</div>`;
   } else {
     html += `<div class="list">`;
-    sorted.forEach((p) => {
+    monthPlans.forEach((p) => {
       html += `
         <div class="row" data-planid="${p.id}">
           <div class="row-main">
-            <div class="row-title">${Utils.weekName(p.weekday)} · ${p.parts.join(' + ')}</div>
+            <div class="row-title">${p.date} · ${p.parts.join(' + ')}</div>
             <div class="row-sub">${p.startTime ? p.startTime + (p.endTime ? ' - ' + p.endTime : '') : ''} · 约${Fitness.planDuration(p)}分钟${p.note ? ' · ' + p.note : ''}</div>
           </div>
           <div class="row-actions">
@@ -467,22 +609,19 @@ function renderFitnessWeek() {
     html += `</div>`;
   }
   html += `</div>`;
-  html += `<button class="fab" id="fi-add-plan">+</button>`;
   return html;
 }
 
-function openPlanModal(plan) {
+function openPlanModal(plan, dateStr) {
   const isEdit = !!plan;
   const parts = Fitness.getParts();
-  const weekday = plan ? plan.weekday : Utils.weekdayOf(Utils.today());
+  const date = plan ? plan.date : (dateStr || Utils.today());
   const checked = plan ? plan.parts : [];
 
   const body = `
     <div class="field">
-      <label>星期几</label>
-      <select id="plan-weekday">
-        ${Utils.weekNames().map((n, i) => `<option value="${i + 1}" ${weekday === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}
-      </select>
+      <label>训练日期</label>
+      <input type="date" id="plan-date" value="${date}">
     </div>
     <div class="field-row">
       <div class="field"><label>开始时间</label><input type="time" id="plan-start" value="${plan ? plan.startTime : '18:00'}"></div>
@@ -505,7 +644,7 @@ function openPlanModal(plan) {
       const selParts = selectedPlanParts();
       if (selParts.length === 0) { alert('请至少选择一个部位'); return false; }
       const data = {
-        weekday: +document.getElementById('plan-weekday').value,
+        date: document.getElementById('plan-date').value,
         startTime: document.getElementById('plan-start').value || '18:00',
         endTime: document.getElementById('plan-end').value || '',
         parts: selParts,
@@ -548,7 +687,7 @@ function selectedPlanParts() {
 function deletePlan(plan) {
   Modal.confirm({
     title: '删除训练计划',
-    message: `确定删除「${Utils.weekName(plan.weekday)} ${plan.parts.join(' + ')}」训练计划吗？已完成的打卡记录会保留。`,
+    message: `确定删除 ${plan.date} 的「${plan.parts.join(' + ')}」训练计划吗？已完成的打卡记录会保留。`,
     onOk: () => {
       Fitness.updatePlan((list) => list.filter((p) => p.id !== plan.id));
       renderFitness();

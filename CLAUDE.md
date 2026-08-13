@@ -1,0 +1,46 @@
+# 项目 CLAUDE.md — 个人工作生活管理 App
+
+本地静态单页应用。进入本项目时，**不要依赖任何一份会过期的记忆快照**，而是从以下"源头"实时重构当前状态：
+
+## 一、状态入口（实时刷新）
+1. **需求** → 读 `PRD.md`（产品需求 v1.0，含全部 6 模块与交互规则）
+2. **实现计划与当前进度** → 读 `DEV_PLAN.md`（各阶段勾选状态即当前进度）
+3. **最近的改动与提交记录** → 运行 `git log --oneline -15`（本地仓库，main 分支，身份 `daiya` / `daiya@local`）
+4. **代码真实结构** → 直接读 `index.html` + `js/` + `css/`
+
+## 二、跨会话续写同步规则（用户硬性要求）
+- 每次改**代码或文档**后，**同一轮里**同步更新对应文件：
+  - 改代码 → 更新 `DEV_PLAN.md` 对应阶段勾选
+  - 涉及数据结构/模块行为/跨模块联动/需求决定 → 同步更新项目记忆 `my-life-app` 与索引 `MEMORY.md`
+- 若某改动让记忆中的某段描述过时 → 顺手修正或删除该段，不留过期信息
+
+## 三、本项目的"不变量"关键点（这些从源码/PRD 不易立即推出，需记忆）
+- **运行方式**：用户明确拍板"纯双击打开"，不用本地服务器，不用构建
+- **唯一跨模块联动**：健身计划 `fitness_plan`（**date**/起止/parts，**按具体日期而非 weekday**）并入今日日程 `getTodaySchedule()` 时间轴（schedule.js 三来源合并：周课表 + 临时事项 + 健身计划）
+- 时间轴上训练项可勾"完成"，`Fitness.setPlanDone()` → 写 `fitness_plan_done` + 自动生成 `fitness_records`(source:'auto')，以 (planId,date) 幂等
+- **健身计划是日期制**：`fitness_plan` 记录 `{ date: 'YYYY-MM-DD', ... }`（用户已弃用每周 weekday 计划，改用「训练月历」点某天添加），`getPlanItemsForDay(dateStr)` 用 `p.date === dateStr` 匹配
+- **联动注意**：`schedule_weekly.weekday` 可能存为字符串或数字，`getTodaySchedule` 必须用 `+c.weekday === +weekday`（Number 统一比较），用 `===` 会漏课
+- 阶段 8/9 首页增强：苹果风格 chip 时间轴 + 2×2 四卡（今日待办/今日摄入/今日开销/今日运动）；阶段 10：日程模块新增"月历"页签（`scheduleView:'calendar'`，`calYear`/`calMonth`，点日期进当日）；月历翻月按钮 id 为 `cal-prev`/`cal-next`/`cal-today`（kebab-case），须与 `bindCalendarView` 选择器一致
+
+## 四、数据模型（localStorage keys）
+全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
+- `schedule_weekly`：周课表 `{weekday 1-7, startTime, endTime, title, note}`
+- `schedule_temp`：临时事项 `{date, startTime, endTime?, title, note}`
+- `schedule_overrides`：单日课表调整 `{weeklyId, date, action:'cancel', note}`
+- `fitness_plan`：训练计划（**日期制** `{date: 'YYYY-MM-DD', startTime, endTime, parts[], note}`）
+- `fitness_plan_done`：计划完成 `{planId, date}`
+- `fitness_records`：打卡 `{date, parts[], startTime, duration, intensity, note}`（勾选自动生成时带 source 标记）
+- `fitness_goal`：今日运动目标 `{calories}`（健身顶部圆环用）
+- `fitness_parts`：部位标签库（预设 胸/背/腿/肩/手臂/核心/有氧/全身 + 自定义）
+- `diet_records`：食物 `{date, meal 早午晚加餐, foodName, amount, calories, protein, carbs, fat}`
+- `diet_common_foods`：常用食物库
+- `diet_weight`：体重 `{date, weight}`
+- `diet_goal`：每日目标 `{calories(X蛋白X碳水X脂肪X)}`
+- `anime_items`：作品 `{name, type 动漫/漫画, status 在看/想看/看完/弃番, progress, totalEpisodes?, rating, review}`
+- `finance_accounts`：账户 `{name, balance}`（各账户独立）
+- `finance_categories`：分类 `{name, type 收入/支出}`
+- `finance_records`：流水 `{date, type, amount, categoryId, accountId, note}`（提交同步改 account.balance，删/改需回滚）
+- `finance_budgets`：分类月度预算 `{categoryId, monthlyLimit}`
+- `todo_items`：今日待办 `{date, title, done, note?, createdAt}`
+
+以上信息均已由项目 `PRD.md` + `DEV_PLAN.md` + 源码 + git 历史承载；此文件只做**入口与不变量摘要**，避免与源码重复而漂移。
