@@ -33,9 +33,9 @@ const Anime = {
 };
 
 /* ---------- 视图状态 ---------- */
-const ANIME_STATUS = ['全部', '在看', '想看', '已看完', '弃番'];
+const ANIME_STATUS = ['在看', '想看', '已看完', '弃番'];
 const ANIME_TYPES = ['动漫', '漫画', '电影', '电视剧', '书', '纪录片'];
-let animeFilter = '全部';
+let animeFilter = ''; // 空=全部，不按状态筛选
 let animeSearch = '';
 let animeTypeFilter = '全部'; // 类型筛选
 let animeRatingFilter = '全部'; // 评分筛选
@@ -44,6 +44,8 @@ let animeView = 'list'; // 'list' | 'rank'
 
 function renderAnime() {
   if (Router.current !== 'anime') return;
+  // 确保默认不按状态筛选
+  if (!animeFilter) animeFilter = '';
   // 如果正在查看详情，渲染详情页
   if (animeDetailId) {
     if (animeDetailId === 'new') { renderAnimeDetail(null); return; }
@@ -118,7 +120,7 @@ function renderAnime() {
 function renderAnimeCards() {
   const body = document.getElementById('anime-body');
   let list = Anime.getItems();
-  if (animeFilter !== '全部') list = list.filter((i) => i.status === animeFilter);
+  if (animeFilter) list = list.filter((i) => i.status === animeFilter);
   if (animeTypeFilter !== '全部') list = list.filter((i) => i.type === animeTypeFilter);
   if (animeRatingFilter !== '全部') list = list.filter((i) => i.rating !== null && i.rating >= +animeRatingFilter);
   if (animeSearch) {
@@ -180,7 +182,7 @@ function ensureAnimeFab() {
   }
   fab.onclick = () => {
     animeDetailId = 'new';
-    animeFilter = '全部';
+    animeFilter = '';
     renderAnime();
   };
 }
