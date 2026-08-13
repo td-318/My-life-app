@@ -1,0 +1,516 @@
+/* ===== 记账模块 =====
+ * - 账户 finance_accounts：{ id, name, balance }（余额独立，互不联动，无转账）
+ * - 分类 finance_categories：{ id, name, type('收入'|'支出') }
+ * - 流水 finance_records：{ id, date, type, amount, categoryId, accountId, note, createdAt }
+ * - 预算 finance_budgets：{ id, categoryId, monthlyLimit }
+ *
+ * 余额维护：新增/编辑/删除流水时，同步修正对应账户余额。
+ *   income: +amount；expense: -amount
+ */
+
+const Finance = {
+  getAccounts() { return Store.get('finance_accounts', []); },
+  getCategories() { return Store.get('finance_categories', []); },
+  getRecords() { return Store.get('finance_records', []); },
+  getBudgets() { return Store.get('finance_budgets', []); },
+
+  updateAccounts(fn) { const next = fn(this.getAccounts()); Store.set('finance_accounts', next); return next; },
+  updateCategories(fn) { const next = fn(this.getCategories()); Store.set('finance_categories', next); return next; },
+  updateRecords(fn) { const next = fn(this.getRecords()); Store.set('finance_records', next); return next; },
+  updateBudgets(fn) { const next = fn(this.getBudgets()); Store.set('finance_budgets', next); return next; },
+
+  /** 记录对账户余额的增量。 */
+  delta(rec) {
+    return rec.type === '收入' ? +rec.amount : -Math.abs(+rec.amount);
+  },
+
+  /** 对某账户应用一条记录的增减。 */
+  applyDelta(accountId, d, accounts) {
+    return accounts.map((a) =>
+      a.id === accountId ? { ...a, balance: Math.round((a.balance + d) * 100) / 100 } : a
+    );
+  },
+
+  /** 本月某账户/分类的统计。 */
+  getMonthly(dateStr) {
+    const month = dateStr.slice(0, 7);
+    const recs = this.getRecords().filter((r) => r.date.slice(0, 7) === month);
+    let income = 0, expense = 0;
+    const byCat = {}; // categoryId -> 支出额
+    recs.forEach((r) => {
+      if (r.type === '收入') income += +r.amount;
+      else {
+        expense += +r.amount;
+        byCat[r.categoryId] = (byCat[r.categoryId] || 0) + +r.amount;
+      }
+    });
+    return { month, income, expense, balance: income - expense, byCat };
+  },
+
+  /** 供首页调用。 */
+  getMonthlyFinanceSummary() {
+    const today = Utils.today();
+    const stat = this.getMonthly(today);
+    return { month: stat.month, income: stat.income, expense: stat.expense, balance: stat.balance };
+  },
+};
+
+function renderFinance() {
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div class="page-title">记账</div>
+      <div>
+        <button class="btn small" id="fin-settings">设置</button>
+      </div>
+    </div>
+    <div id="finance-body"></div>
+  `;
+  main.querySelector('#fin-settings').addEventListener('click', openFinanceSettings);
+  renderFinanceBody();
+}
+
+function renderFinanceBody() {
+  const body = document.getElementById('finance-body');
+  const accounts = Finance.getAccounts();
+  const categories = Finance.getCategories();
+  const today = Utils.today();
+  const stat = Finance.getMonthly(today);
+
+  // ===== 账户总览 =====
+  let accountsHtml = `<div class="account-grid">`;
+  if (accounts.length === 0) {
+    accountsHtml += `<div class="empty-hint">还没有账户，点击"设置"添加。</div>`;
+  } else {
+    accounts.forEach((a) => {
+      accountsHtml += `
+        <div class="card account-card">
+          <div class="card-title"><span>${a.name}</span></div>
+          <div style="font-size:20px;font-weight:700">¥${a.balance.toFixed(2)}</div>
+        </div>`;
+    });
+  }
+  accountsHtml += `</div>`;
+  accountsHtml = `<div class="card"><div class="card-title"><span>账户总览</span><span class="sub">本月结余 ¥${stat.balance.toFixed(2)}</span></div>${accountsHtml}</div>`;
+
+  // ===== 本月统计 =====
+  let statHtml = `<div class="card"><div class="card-title"><span>本月统计（${stat.month}）</span></div>`;
+  statHtml += `
+    <div class="stat-row">
+      <div class="stat-block"><div class="num" style="color:var(--green)">+¥${stat.income.toFixed(2)}</div><div class="lbl">总收入</div></div>
+      <div class="stat-block"><div class="num" style="color:var(--red)">-¥${stat.expense.toFixed(2)}</div><div class="lbl">总支出</div></div>
+      <div class="stat-block"><div class="num">¥${stat.balance.toFixed(2)}</div><div class="lbl">结余</div></div>
+    </div>`;
+
+  // 分类支出占比
+  const catRows = Object.entries(stat.byCat).sort((a, b) => b[1] - a[1]);
+  if (catRows.length > 0) {
+    const totalExpense = stat.expense || 1;
+    statHtml += `<div style="margin-top:12px">`;
+    catRows.forEach(([catId, amount]) => {
+      const cat = categories.find((c) => c.id === catId);
+      const name = cat ? cat.name : '未分类';
+      const pct = Math.round((amount / totalExpense) * 100);
+      const budget = Finance.getBudgets().find((b) => b.categoryId === catId);
+      let budgetTxt = '';
+      if (budget && budget.monthlyLimit > 0) {
+        const over = amount > budget.monthlyLimit;
+        budgetTxt = `<span class="${over ? 'over-budget' : ''}"> / 预算 ¥${budget.monthlyLimit.toFixed(0)}${over ? ' · 超支!' : ''}</span>`;
+      }
+      statHtml += `
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px">
+          <span>${name}</span>
+          <span>¥${amount.toFixed(2)} (${pct}%)${budgetTxt}</span>
+        </div>
+        <div class="progress ${budget && amount > budget.monthlyLimit ? 'danger' : ''}">
+          <div style="width:${budget && budget.monthlyLimit > 0 ? Math.min(100, (amount / budget.monthlyLimit) * 100) : pct}%"></div>
+        </div>`;
+    });
+    statHtml += `</div>`;
+  }
+  statHtml += `</div>`;
+
+  // ===== 流水列表 =====
+  const records = [...Finance.getRecords()].sort(
+    (a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)
+  );
+  let recordsHtml = `<div class="card"><div class="card-title"><span>流水明细</span></div>`;
+  if (records.length === 0) {
+    recordsHtml += `<div class="empty-hint big">还没有流水记录，点击右下角 + 记一笔。</div>`;
+  } else {
+    recordsHtml += `<div class="list">`;
+    records.forEach((r) => {
+      const cat = categories.find((c) => c.id === r.categoryId);
+      const acc = accounts.find((a) => a.id === r.accountId);
+      const catName = cat ? cat.name : '未分类';
+      const accName = acc ? acc.name : '';
+      const cls = r.type === '收入' ? 'money-in' : 'money-out';
+      const sign = r.type === '收入' ? '+' : '-';
+      recordsHtml += `
+        <div class="row" data-id="${r.id}">
+          <div class="row-main">
+            <div class="row-title">${catName} <span style="font-size:12px;color:var(--text-dim)">${r.date}${accName ? ' · ' + accName : ''}</span></div>
+            ${r.note ? `<div class="row-sub">${r.note}</div>` : ''}
+          </div>
+          <div style="font-weight:700" class="${cls}">${sign}¥${r.amount.toFixed(2)}</div>
+          <div class="row-actions">
+            <button class="btn ghost small" data-act="edit">编辑</button>
+            <button class="btn ghost small" data-act="del">删除</button>
+          </div>
+        </div>`;
+    });
+    recordsHtml += `</div>`;
+  }
+  recordsHtml += `</div>`;
+
+  body.innerHTML =
+    accountsHtml + statHtml + recordsHtml +
+    `<button class="fab" id="fin-add">+</button>`;
+
+  // 绑定
+  body.querySelector('#fin-add').addEventListener('click', () => openRecordModal(null));
+  body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-id');
+      const rec = Finance.getRecords().find((r) => r.id === id);
+      if (rec) openRecordModal(rec);
+    });
+  });
+  body.querySelectorAll('[data-act="del"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-id');
+      const rec = Finance.getRecords().find((r) => r.id === id);
+      if (rec) deleteRecord(rec);
+    });
+  });
+}
+
+/* ================= 流水弹窗 ================= */
+function openRecordModal(rec) {
+  const isEdit = !!rec;
+  const accounts = Finance.getAccounts();
+  const categories = Finance.getCategories();
+  const type = rec ? rec.type : '支出';
+
+  const body = `
+    <div class="field">
+      <label>类型</label>
+      <div class="radio-group">
+        ${['支出', '收入'].map((t) => `<span class="chip ${type === t ? 'selected' : ''}" data-rtype="${t}">${t === '收入' ? '收入 +' : '支出 -'}</span>`).join('')}
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>金额 (¥)</label><input type="number" id="r-amount" value="${rec ? rec.amount : ''}" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label>日期</label><input type="date" id="r-date" value="${rec ? rec.date : Utils.today()}"></div>
+    </div>
+    <div class="field"><label>分类</label><select id="r-cat"></select></div>
+    <div class="field"><label>账户</label><select id="r-acc"></select></div>
+    <div class="field"><label>备注</label><input type="text" id="r-note" value="${rec ? rec.note : ''}"></div>
+  `;
+
+  Modal.open({
+    title: isEdit ? '编辑流水' : '记一笔',
+    body,
+    confirmText: '保存',
+    onConfirm() {
+      const amount = +document.getElementById('r-amount').value;
+      const date = document.getElementById('r-date').value;
+      const catId = document.getElementById('r-cat').value;
+      const accId = document.getElementById('r-acc').value;
+      if (!amount || amount <= 0) { alert('请输入正确的金额'); return false; }
+      if (!catId || !accId) { alert('请选择分类和账户'); return false; }
+      const data = {
+        type: selectedRType() || '支出',
+        amount: Math.round(amount * 100) / 100,
+        date,
+        categoryId: catId,
+        accountId: accId,
+        note: document.getElementById('r-note').value.trim(),
+      };
+      if (isEdit) {
+        // 先回滚旧记录的余额影响，再应用新记录
+        Finance.updateAccounts((accs) => Finance.applyDelta(rec.accountId, -Finance.delta(rec), accs));
+        Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
+        data.id = rec.id;
+        Finance.updateRecords((list) => list.map((r) => (r.id === rec.id ? data : r)));
+      } else {
+        data.id = 'r_' + Utils.uid();
+        data.createdAt = Date.now();
+        Finance.updateRecords((list) => [data, ...list]);
+        Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
+      }
+      renderFinance();
+    },
+  });
+
+  // 填充分类（按当前选中类型过滤）与账户
+  const fillCats = () => {
+    const t = selectedRType() || '支出';
+    const sel = document.getElementById('r-cat');
+    sel.innerHTML = categories
+      .filter((c) => c.type === t)
+      .map(
+        (c) =>
+          `<option value="${c.id}" ${rec && rec.type === t && rec.categoryId === c.id ? 'selected' : ''}>${c.name}</option>`
+      )
+      .join('');
+  };
+  fillCats();
+  const accSel = document.getElementById('r-acc');
+  accSel.innerHTML = accounts
+    .map((a) => `<option value="${a.id}" ${rec && rec.accountId === a.id ? 'selected' : ''}>${a.name}</option>`)
+    .join('');
+
+  // 类型切换 → 刷新分类
+  Modal.box.querySelectorAll('[data-rtype]').forEach((el) => {
+    el.addEventListener('click', () => {
+      Modal.box.querySelectorAll('[data-rtype]').forEach((x) => x.classList.remove('selected'));
+      el.classList.add('selected');
+      fillCats();
+    });
+  });
+}
+
+function selectedRType() {
+  const el = Modal.box.querySelector('[data-rtype].selected');
+  return el ? el.getAttribute('data-rtype') : null;
+}
+
+function deleteRecord(rec) {
+  Modal.confirm({
+    title: '删除流水',
+    message: `确定删除这笔 ${rec.type} ¥${rec.amount.toFixed(2)} 吗？余额会同步回退。`,
+    onOk: () => {
+      Finance.updateRecords((list) => list.filter((r) => r.id !== rec.id));
+      Finance.updateAccounts((accs) => Finance.applyDelta(rec.accountId, -Finance.delta(rec), accs));
+      renderFinance();
+    },
+  });
+}
+
+/* ================= 设置弹窗：账户/分类/预算 ================= */
+function openFinanceSettings() {
+  const accounts = Finance.getAccounts();
+  const categories = Finance.getCategories();
+  const budgets = Finance.getBudgets();
+
+  let accHtml = accounts.length
+    ? accounts
+        .map(
+          (a) => `
+          <div class="row" data-accid="${a.id}">
+            <div class="row-main"><div class="row-title">${a.name}</div><div class="row-sub">余额 ¥${a.balance.toFixed(2)}</div></div>
+            <div class="row-actions">
+              <button class="btn ghost small" data-act="edit-acc">编辑</button>
+              <button class="btn ghost small" data-act="del-acc">删除</button>
+            </div>
+          </div>`
+        )
+        .join('')
+    : `<div class="empty-hint">暂无账户</div>`;
+
+  let catHtml = categories.length
+    ? categories
+        .map(
+          (c) => `
+          <div class="row" data-catid="${c.id}">
+            <div class="row-main"><div class="row-title">${c.name} <span style="font-size:12px;color:var(--text-dim)">(${c.type})</span></div></div>
+            <div class="row-actions">
+              <button class="btn ghost small" data-act="edit-cat">编辑</button>
+              <button class="btn ghost small" data-act="del-cat">删除</button>
+            </div>
+          </div>`
+        )
+        .join('')
+    : `<div class="empty-hint">暂无分类</div>`;
+
+  let budgetHtml = categories.length
+    ? categories
+        .filter((c) => c.type === '支出')
+        .map((c) => {
+          const b = budgets.find((x) => x.categoryId === c.id);
+          return `
+          <div class="row" data-budget-cat="${c.id}">
+            <div class="row-main"><div class="row-title">${c.name}</div></div>
+            <div class="row-actions">
+              <input type="number" class="budget-input" value="${b ? b.monthlyLimit : ''}" placeholder="预算¥" min="0" style="width:110px;padding:5px 8px;border:1px solid var(--border);border-radius:6px">
+              <button class="btn primary small" data-act="save-budget">保存</button>
+            </div>
+          </div>`;
+        })
+        .join('')
+    : `<div class="empty-hint">暂无支出分类</div>`;
+
+  Modal.open({
+    title: '记账设置',
+    body: `
+      <h4 style="margin:6px 0 8px">账户</h4>
+      <div class="list" id="set-accounts">${accHtml}</div>
+      <button class="btn small" id="add-account">+ 添加账户</button>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--border)">
+      <h4 style="margin:6px 0 8px">分类</h4>
+      <div class="list" id="set-cats">${catHtml}</div>
+      <button class="btn small" id="add-cat">+ 添加分类</button>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--border)">
+      <h4 style="margin:6px 0 8px">分类月度预算</h4>
+      <div class="list" id="set-budgets">${budgetHtml}</div>
+    `,
+    confirmText: '完成',
+    onConfirm() { renderFinance(); },
+  });
+
+  // 账户
+  document.getElementById('add-account').addEventListener('click', addAccountPrompt);
+  Modal.box.querySelectorAll('[data-act="edit-acc"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-accid');
+      const acc = Finance.getAccounts().find((a) => a.id === id);
+      if (acc) editAccountPrompt(acc);
+    });
+  });
+  Modal.box.querySelectorAll('[data-act="del-acc"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-accid');
+      const acc = Finance.getAccounts().find((a) => a.id === id);
+      if (acc) deleteAccount(acc);
+    });
+  });
+
+  // 分类
+  document.getElementById('add-cat').addEventListener('click', addCategoryPrompt);
+  Modal.box.querySelectorAll('[data-act="edit-cat"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-catid');
+      const cat = Finance.getCategories().find((c) => c.id === id);
+      if (cat) editCategoryPrompt(cat);
+    });
+  });
+  Modal.box.querySelectorAll('[data-act="del-cat"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-catid');
+      const cat = Finance.getCategories().find((c) => c.id === id);
+      if (cat) deleteCategory(cat);
+    });
+  });
+
+  // 预算保存
+  Modal.box.querySelectorAll('[data-act="save-budget"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const catId = e.target.closest('.row').getAttribute('data-budget-cat');
+      const val = +e.target.closest('.row').querySelector('.budget-input').value;
+      const list = Finance.getBudgets();
+      const exist = list.find((b) => b.categoryId === catId);
+      if (val > 0) {
+        if (exist) {
+          Finance.updateBudgets((arr) => arr.map((b) => (b.categoryId === catId ? { ...b, monthlyLimit: val } : b)));
+        } else {
+          Finance.updateBudgets((arr) => [...arr, { id: 'b_' + Utils.uid(), categoryId: catId, monthlyLimit: val }]);
+        }
+      } else if (exist) {
+        Finance.updateBudgets((arr) => arr.filter((b) => b.categoryId !== catId));
+      }
+      renderFinance();
+    });
+  });
+}
+
+function addAccountPrompt() {
+  Modal.open({
+    title: '添加账户',
+    body: `
+      <div class="field"><label>账户名称</label><input type="text" id="acc-name" placeholder="如 支付宝"></div>
+      <div class="field"><label>当前余额 (¥)</label><input type="number" id="acc-balance" step="0.01" value="0"></div>
+    `,
+    confirmText: '添加',
+    onConfirm() {
+      const name = document.getElementById('acc-name').value.trim();
+      if (!name) { alert('请输入账户名称'); return false; }
+      Finance.updateAccounts((list) => [...list, { id: 'acc_' + Utils.uid(), name, balance: +document.getElementById('acc-balance').value || 0 }]);
+      openFinanceSettings();
+    },
+  });
+}
+
+function editAccountPrompt(acc) {
+  Modal.open({
+    title: '编辑账户',
+    body: `
+      <div class="field"><label>账户名称</label><input type="text" id="acc-name" value="${acc.name}"></div>
+      <div class="field"><label>当前余额 (¥)</label><input type="number" id="acc-balance" step="0.01" value="${acc.balance}"></div>
+    `,
+    confirmText: '保存',
+    onConfirm() {
+      const name = document.getElementById('acc-name').value.trim();
+      if (!name) { alert('请输入账户名称'); return false; }
+      Finance.updateAccounts((list) => list.map((a) => (a.id === acc.id ? { ...a, name, balance: +document.getElementById('acc-balance').value || 0 } : a)));
+      openFinanceSettings();
+    },
+  });
+}
+
+function deleteAccount(acc) {
+  Modal.confirm({
+    title: '删除账户',
+    message: `确定删除账户「${acc.name}」吗？该账户名下的流水记录不会被删除，但会失去账户归属。`,
+    onOk: () => {
+      Finance.updateAccounts((list) => list.filter((a) => a.id !== acc.id));
+      openFinanceSettings();
+    },
+  });
+}
+
+function addCategoryPrompt() {
+  Modal.open({
+    title: '添加分类',
+    body: `
+      <div class="field"><label>分类名称</label><input type="text" id="cat-name" placeholder="如 房租"></div>
+      <div class="field"><label>类型</label>
+        <select id="cat-type">
+          <option value="支出">支出</option>
+          <option value="收入">收入</option>
+        </select>
+      </div>
+    `,
+    confirmText: '添加',
+    onConfirm() {
+      const name = document.getElementById('cat-name').value.trim();
+      if (!name) { alert('请输入分类名称'); return false; }
+      Finance.updateCategories((list) => [...list, { id: 'c_' + Utils.uid(), name, type: document.getElementById('cat-type').value }]);
+      openFinanceSettings();
+    },
+  });
+}
+
+function editCategoryPrompt(cat) {
+  Modal.open({
+    title: '编辑分类',
+    body: `
+      <div class="field"><label>分类名称</label><input type="text" id="cat-name" value="${cat.name}"></div>
+      <div class="field"><label>类型</label>
+        <select id="cat-type">
+          <option value="支出" ${cat.type === '支出' ? 'selected' : ''}>支出</option>
+          <option value="收入" ${cat.type === '收入' ? 'selected' : ''}>收入</option>
+        </select>
+      </div>
+    `,
+    confirmText: '保存',
+    onConfirm() {
+      const name = document.getElementById('cat-name').value.trim();
+      if (!name) { alert('请输入分类名称'); return false; }
+      Finance.updateCategories((list) => list.map((c) => (c.id === cat.id ? { ...c, name, type: document.getElementById('cat-type').value } : c)));
+      openFinanceSettings();
+    },
+  });
+}
+
+function deleteCategory(cat) {
+  Modal.confirm({
+    title: '删除分类',
+    message: `确定删除分类「${cat.name}」吗？已有流水会显示为"未分类"。`,
+    onOk: () => {
+      Finance.updateCategories((list) => list.filter((c) => c.id !== cat.id));
+      Finance.updateBudgets((list) => list.filter((b) => b.categoryId !== cat.id));
+      openFinanceSettings();
+    },
+  });
+}

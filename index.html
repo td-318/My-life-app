@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的生活</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 左侧导航 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="app-title">我的生活</div>
+      <nav class="nav">
+        <div class="nav-item active" data-module="home">首页总览</div>
+        <div class="nav-item" data-module="schedule">日程课表</div>
+        <div class="nav-item" data-module="fitness">健身打卡</div>
+        <div class="nav-item" data-module="diet">饮食记录</div>
+        <div class="nav-item" data-module="anime">追番记录</div>
+        <div class="nav-item" data-module="finance">记账</div>
+      </nav>
+      <div class="sidebar-date" id="sidebarDate"></div>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <main class="main" id="main">
+      <!-- 各模块内容由 router 注入到这里 -->
+    </main>
+  </div>
+
+  <!-- 通用弹窗容器 -->
+  <div class="modal-mask" id="modalMask" style="display:none;">
+    <div class="modal" id="modalBox"></div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/modules/schedule.js"></script>
+  <script src="js/modules/fitness.js"></script>
+  <script src="js/modules/diet.js"></script>
+  <script src="js/modules/anime.js"></script>
+  <script src="js/modules/finance.js"></script>
+  <script src="js/modules/todo.js"></script>
+  <script src="js/modules/home.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
