@@ -292,6 +292,16 @@ my-life-app/
 - 技术：`getPlanItemsForDay(dateStr)` 由 `p.weekday===weekday` 改为 `p.date===dateStr`；`setPlanDone`/自动打卡仍按 (planId,date) 幂等；`getTodaySchedule`/首页联动不变
 - **验收**：headless Chrome 实测 0 JS 报错；打卡页有顶部按钮、无右下角 FAB；圆环显示今日消耗、超目标变绿；训练计划页签为月历、点击某天可新增、当日有绿条；新增计划出现在首页/今日日程时间轴
 
+### 阶段 11b（修复迭代）：健身模块 5 项修复 —— 弹窗、日历名称、tab留存、日期滚动圆环、运动趋势图
+用户反馈健身模块的 5 个问题，一次性修复：
+- [x] **「记录训练」弹窗修复**：`fitness.js` 与 `finance.js` 都有全局 `openRecordModal`/`deleteRecord`，`finance.js` 后加载覆盖了 fitness 版本，导致点击「+ 记录训练」弹出记账页面。修复：将 fitness 的函数重命名为 `openFitnessRecordModal`/`deleteFitnessRecord`，消除全局冲突。弹窗新增「运动名称」(`exerciseName`) 和「消耗卡路里」(`calories`) 字段，保存到 `fitness_records`
+- [x] **日历显示运动名称**：训练计划日历格子从绿色小点改为绿色文字标签（`.cal-bar.fit-label`），显示部位+时间，最多2条，超出显示 `+N 更多`
+- [x] **保存计划后留在当前 tab**：添加 `fitnessActiveView` 状态变量，`renderFitness()` 在保存后回到最后活跃的 tab，不再跳回打卡记录
+- [x] **日期滚动圆环**：圆环下方周条可点击，选中某天时圆环显示该天消耗 + 目标进度，选中日期高亮（accent 色）
+- [x] **新增「运动趋势」tab**：第三个页签，SVG 折线图展示每日消耗卡路里趋势。日视图（最近 14 天）、月视图（按月查看，支持翻月）。折线+面积填充+数据点标注数值
+- 技术：新增 `.cal-bar.fit-label` CSS 样式。`renderFitnessTrend()`/`bindFitnessTrend()` 绘制 SVG 折线图
+- **验收**：headless Chrome 实测 0 JS 报错；「+ 记录训练」弹窗含运动名称+卡路里字段、标题为「新增打卡」；日历格子显示训练名称；保存后留在训练计划 tab；点周条某天圆环更新；运动趋势 tab 显示日/月折线图，翻月正常
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）
