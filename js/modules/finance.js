@@ -80,53 +80,68 @@ function renderFinanceBody() {
   // ===== 账户总览 =====
   let accountsHtml = `<div class="account-grid">`;
   if (accounts.length === 0) {
-    accountsHtml += `<div class="empty-hint">还没有账户，点击"设置"添加。</div>`;
+    accountsHtml += `<div class="empty-hint">还没有账户，点击右上角"设置"添加。</div>`;
   } else {
     accounts.forEach((a) => {
       accountsHtml += `
-        <div class="card account-card">
-          <div class="card-title"><span>${a.name}</span></div>
-          <div style="font-size:20px;font-weight:700">¥${a.balance.toFixed(2)}</div>
+        <div class="card account-card" data-accid="${a.id}">
+          <div class="card-title" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</div>
+          <div style="font-size:13px;color:var(--text-dim);margin-top:4px">余额可见详情</div>
         </div>`;
     });
   }
   accountsHtml += `</div>`;
-  accountsHtml = `<div class="card"><div class="card-title"><span>账户总览</span><span class="sub">本月结余 ¥${stat.balance.toFixed(2)}</span></div>${accountsHtml}</div>`;
+  accountsHtml = `<div class="card"><div class="card-title"><span>账户总览</span></div>${accountsHtml}</div>`;
+
+  // 账户详情页
+  let accountDetailHtml = '';
+  let viewingAccount = null;
+  // 在渲染后绑定点击事件
 
   // ===== 本月统计 =====
-  let statHtml = `<div class="card"><div class="card-title"><span>本月统计（${stat.month}）</span></div>`;
-  statHtml += `
-    <div class="stat-row">
-      <div class="stat-block"><div class="num" style="color:var(--green)">+¥${stat.income.toFixed(2)}</div><div class="lbl">总收入</div></div>
-      <div class="stat-block"><div class="num" style="color:var(--red)">-¥${stat.expense.toFixed(2)}</div><div class="lbl">总支出</div></div>
-      <div class="stat-block"><div class="num">¥${stat.balance.toFixed(2)}</div><div class="lbl">结余</div></div>
-    </div>`;
+  let statHtml = `<div class="card"><div class="card-title"><span>本月支出（${stat.month}）</span></div>`;
+  statHtml += `<div style="font-size:28px;font-weight:700;color:var(--red)">¥${stat.expense.toFixed(2)}</div>`;
 
-  // 分类支出占比
+  // 饼状图：分类消费占比
   const catRows = Object.entries(stat.byCat).sort((a, b) => b[1] - a[1]);
   if (catRows.length > 0) {
     const totalExpense = stat.expense || 1;
-    statHtml += `<div style="margin-top:12px">`;
-    catRows.forEach(([catId, amount]) => {
+    const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#9b59b6', '#2ecc71', '#e74c3c'];
+    // 饼图 SVG
+    const cx = 120, cy = 120, r = 90;
+    let pieSlices = '';
+    let cumulative = 0;
+    catRows.forEach(([catId, amount], idx) => {
+      const cat = categories.find((c) => c.id === catId);
+      const name = cat ? cat.name : '未分类';
+      const pct = amount / totalExpense;
+      const angle = cumulative * 360;
+      const endAngle = (cumulative + pct) * 360;
+      cumulative += pct;
+      const startRad = (angle - 90) * Math.PI / 180;
+      const endRad = (endAngle - 90) * Math.PI / 180;
+      const x1 = cx + r * Math.cos(startRad);
+      const y1 = cy + r * Math.sin(startRad);
+      const x2 = cx + r * Math.cos(endRad);
+      const y2 = cy + r * Math.sin(endRad);
+      const largeArc = pct > 0.5 ? 1 : 0;
+      const color = colors[idx % colors.length];
+      pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+    });
+    statHtml += `<div style="display:flex;align-items:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
+    statHtml += `<svg width="240" height="240" viewBox="0 0 240 240">${pieSlices}</svg>`;
+    // 图例
+    statHtml += `<div style="flex:1;min-width:140px">`;
+    catRows.forEach(([catId, amount], idx) => {
       const cat = categories.find((c) => c.id === catId);
       const name = cat ? cat.name : '未分类';
       const pct = Math.round((amount / totalExpense) * 100);
-      const budget = Finance.getBudgets().find((b) => b.categoryId === catId);
-      let budgetTxt = '';
-      if (budget && budget.monthlyLimit > 0) {
-        const over = amount > budget.monthlyLimit;
-        budgetTxt = `<span class="${over ? 'over-budget' : ''}"> / 预算 ¥${budget.monthlyLimit.toFixed(0)}${over ? ' · 超支!' : ''}</span>`;
-      }
-      statHtml += `
-        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px">
-          <span>${name}</span>
-          <span>¥${amount.toFixed(2)} (${pct}%)${budgetTxt}</span>
-        </div>
-        <div class="progress ${budget && amount > budget.monthlyLimit ? 'danger' : ''}">
-          <div style="width:${budget && budget.monthlyLimit > 0 ? Math.min(100, (amount / budget.monthlyLimit) * 100) : pct}%"></div>
-        </div>`;
+      const color = colors[idx % colors.length];
+      statHtml += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span><span>${name}</span><span style="color:var(--text-dim)">¥${amount.toFixed(2)} (${pct}%)</span></div>`;
     });
-    statHtml += `</div>`;
+    statHtml += `</div></div>`;
+  } else {
+    statHtml += `<div class="empty-hint" style="margin-top:8px">本月暂无支出</div>`;
   }
   statHtml += `</div>`;
 
@@ -146,13 +161,14 @@ function renderFinanceBody() {
       const accName = acc ? acc.name : '';
       const cls = r.type === '收入' ? 'money-in' : 'money-out';
       const sign = r.type === '收入' ? '+' : '-';
+      const curSym = r.currency === 'USD' ? '$' : '¥';
       recordsHtml += `
         <div class="row" data-id="${r.id}">
           <div class="row-main">
             <div class="row-title">${catName} <span style="font-size:12px;color:var(--text-dim)">${r.date}${accName ? ' · ' + accName : ''}</span></div>
             ${r.note ? `<div class="row-sub">${r.note}</div>` : ''}
           </div>
-          <div style="font-weight:700" class="${cls}">${sign}¥${r.amount.toFixed(2)}</div>
+          <div style="font-weight:700" class="${cls}">${sign}${curSym}${r.amount.toFixed(2)}</div>
           <div class="row-actions">
             <button class="btn ghost small" data-act="edit">编辑</button>
             <button class="btn ghost small" data-act="del">删除</button>
@@ -164,11 +180,19 @@ function renderFinanceBody() {
   recordsHtml += `</div>`;
 
   body.innerHTML =
-    accountsHtml + statHtml + recordsHtml +
+    statHtml + accountsHtml + recordsHtml +
     `<button class="fab" id="fin-add">+</button>`;
 
   // 绑定
   body.querySelector('#fin-add').addEventListener('click', () => openRecordModal(null));
+  // 账户卡片点击 → 内联详情页
+  body.querySelectorAll('.account-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const id = card.getAttribute('data-accid');
+      const acc = Finance.getAccounts().find((a) => a.id === id);
+      if (acc) renderAccountDetail(acc);
+    });
+  });
   body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       const id = e.target.closest('.row').getAttribute('data-id');
@@ -200,7 +224,15 @@ function openRecordModal(rec) {
       </div>
     </div>
     <div class="field-row">
-      <div class="field"><label>金额 (¥)</label><input type="number" id="r-amount" value="${rec ? rec.amount : ''}" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label>金额</label><input type="number" id="r-amount" value="${rec ? rec.amount : ''}" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label>币种</label>
+        <select id="r-currency">
+          <option value="CNY" ${rec && rec.currency === 'USD' ? '' : 'selected'}>¥ 人民币</option>
+          <option value="USD" ${rec && rec.currency === 'USD' ? 'selected' : ''}>$ 美金</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
       <div class="field"><label>日期</label><input type="date" id="r-date" value="${rec ? rec.date : Utils.today()}"></div>
     </div>
     <div class="field"><label>分类</label><select id="r-cat"></select></div>
@@ -222,6 +254,7 @@ function openRecordModal(rec) {
       const data = {
         type: selectedRType() || '支出',
         amount: Math.round(amount * 100) / 100,
+        currency: document.getElementById('r-currency').value,
         date,
         categoryId: catId,
         accountId: accId,
@@ -286,6 +319,35 @@ function deleteRecord(rec) {
       renderFinance();
     },
   });
+}
+
+/* ================= 账户详情页（内联） ================= */
+function renderAccountDetail(acc) {
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <div class="page-head">
+      <div class="page-title" style="cursor:pointer" id="fin-acc-back">← 返回</div>
+      <div class="page-title">${acc.name}</div>
+    </div>
+    <div id="finance-body"></div>
+  `;
+  main.querySelector('#fin-acc-back').addEventListener('click', renderFinance);
+  const body = document.getElementById('finance-body');
+  body.innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>账户信息</span></div>
+      <div style="display:grid;gap:12px;grid-template-columns:1fr 1fr">
+        <div><div style="font-size:12px;color:var(--text-dim)">余额</div><div style="font-size:22px;font-weight:700">¥${acc.balance.toFixed(2)}</div></div>
+        <div><div style="font-size:12px;color:var(--text-dim)">账号</div><div style="font-size:16px;font-weight:600">${acc.accountNumber || '未设置'}</div></div>
+        <div><div style="font-size:12px;color:var(--text-dim)">密码</div><div style="font-size:16px;font-weight:600">${acc.password ? '••••••' : '未设置'}</div></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px">
+        <button class="btn small" id="acc-edit">编辑</button>
+        <button class="btn small danger" id="acc-del">删除</button>
+      </div>
+    </div>`;
+  document.getElementById('acc-edit').addEventListener('click', () => editAccountPrompt(acc));
+  document.getElementById('acc-del').addEventListener('click', () => deleteAccount(acc));
 }
 
 /* ================= 设置弹窗：账户/分类/预算 ================= */
@@ -419,14 +481,22 @@ function addAccountPrompt() {
     title: '添加账户',
     body: `
       <div class="field"><label>账户名称</label><input type="text" id="acc-name" placeholder="如 支付宝"></div>
+      <div class="field"><label>账号（银行卡号/手机号等）</label><input type="text" id="acc-number" placeholder="可选"></div>
+      <div class="field"><label>密码（仅本地存储）</label><input type="text" id="acc-password" placeholder="可选"></div>
       <div class="field"><label>当前余额 (¥)</label><input type="number" id="acc-balance" step="0.01" value="0"></div>
     `,
     confirmText: '添加',
     onConfirm() {
       const name = document.getElementById('acc-name').value.trim();
       if (!name) { alert('请输入账户名称'); return false; }
-      Finance.updateAccounts((list) => [...list, { id: 'acc_' + Utils.uid(), name, balance: +document.getElementById('acc-balance').value || 0 }]);
-      openFinanceSettings();
+      Finance.updateAccounts((list) => [...list, {
+        id: 'acc_' + Utils.uid(),
+        name,
+        accountNumber: document.getElementById('acc-number').value.trim(),
+        password: document.getElementById('acc-password').value.trim(),
+        balance: +document.getElementById('acc-balance').value || 0,
+      }]);
+      renderFinance();
     },
   });
 }
@@ -436,14 +506,22 @@ function editAccountPrompt(acc) {
     title: '编辑账户',
     body: `
       <div class="field"><label>账户名称</label><input type="text" id="acc-name" value="${acc.name}"></div>
+      <div class="field"><label>账号（银行卡号/手机号等）</label><input type="text" id="acc-number" value="${acc.accountNumber || ''}"></div>
+      <div class="field"><label>密码（仅本地存储）</label><input type="text" id="acc-password" value="${acc.password || ''}"></div>
       <div class="field"><label>当前余额 (¥)</label><input type="number" id="acc-balance" step="0.01" value="${acc.balance}"></div>
     `,
     confirmText: '保存',
     onConfirm() {
       const name = document.getElementById('acc-name').value.trim();
       if (!name) { alert('请输入账户名称'); return false; }
-      Finance.updateAccounts((list) => list.map((a) => (a.id === acc.id ? { ...a, name, balance: +document.getElementById('acc-balance').value || 0 } : a)));
-      openFinanceSettings();
+      Finance.updateAccounts((list) => list.map((a) => (a.id === acc.id ? {
+        ...a,
+        name,
+        accountNumber: document.getElementById('acc-number').value.trim(),
+        password: document.getElementById('acc-password').value.trim(),
+        balance: +document.getElementById('acc-balance').value || 0,
+      } : a)));
+      renderFinance();
     },
   });
 }
