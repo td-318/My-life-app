@@ -554,33 +554,21 @@ function selectedRadio(group) {
 }
 
 /* ================= 运动趋势视图 ================= */
-let fitTrendView = 'daily'; // 'daily' | 'monthly'
-let fitTrendOffset = 0; // 0=当前，-1=上个月，1=下个月等
+let fitTrendView = 'monthly'; // 'monthly' | 'yearly'
+let fitTrendOffset = 0; // 月视图:0=当前月; 年视图:0=今年
 
 function renderFitnessTrend() {
   const today = Utils.today();
   const records = Fitness.getRecords();
   let html = '';
 
-  if (fitTrendView === 'daily') {
-    // 日视图：显示最近 14 天每天的卡路里消耗
-    const days = 14;
-    const data = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = Utils.addDays(today, -i);
-      const dayCal = records.filter((r) => r.date === d).reduce((t, r) => t + (r.calories || 0), 0);
-      data.push({ date: d, cal: dayCal });
-    }
-    const maxCal = Math.max(...data.map((d) => d.cal), 1);
-    html = renderTrendChart(data, maxCal, '最近 14 天消耗（日）');
-  } else {
-    // 月视图：按月份聚合
+  if (fitTrendView === 'monthly') {
+    // 月视图：按天显示该月每日消耗
     const currentMonth = new Date();
     currentMonth.setMonth(currentMonth.getMonth() + fitTrendOffset);
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth() + 1;
     const monthKey = `${year}-${String(month).padStart(2, '0')}`;
-    // 该月天数
     const daysInMonth = new Date(year, month, 0).getDate();
     const data = [];
     for (let d = 1; d <= daysInMonth; d++) {
@@ -600,18 +588,42 @@ function renderFitnessTrend() {
           </span>
         </div>
       </div>`;
-    html += renderTrendChart(data, maxCal, `${year}年${month}月每日消耗`);
+    html += renderTrendChart(data, maxCal, `${year}年${month}月每日消耗`, 'daily');
+  } else {
+    // 年视图：按月份显示全年各月总消耗对比
+    const currentYear = new Date().getFullYear() + fitTrendOffset;
+    const data = [];
+    for (let m = 1; m <= 12; m++) {
+      const monthKey = `${currentYear}-${String(m).padStart(2, '0')}`;
+      const monthCal = records
+        .filter((r) => r.date && r.date.slice(0, 7) === monthKey)
+        .reduce((t, r) => t + (r.calories || 0), 0);
+      data.push({ date: monthKey, cal: monthCal });
+    }
+    const maxCal = Math.max(...data.map((d) => d.cal), 1);
+    html = `
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between">
+          <span style="font-size:16px;font-weight:700">${currentYear}年</span>
+          <span class="date-nav">
+            <button class="btn small" data-act="trend-prev">← 上年</button>
+            <button class="btn small" data-act="trend-today">今年</button>
+            <button class="btn small" data-act="trend-next">下年 →</button>
+          </span>
+        </div>
+      </div>`;
+    html += renderTrendChart(data, maxCal, `${currentYear}年各月总消耗对比`, 'monthly');
   }
 
   return `
     <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center">
-      <span class="chip ${fitTrendView === 'daily' ? 'selected' : ''}" data-act="trend-daily">日视图</span>
-      <span class="chip ${fitTrendView === 'monthly' ? 'selected' : ''}" data-act="trend-monthly">月视图</span>
+      <span class="chip ${fitTrendView === 'monthly' ? 'selected' : ''}" data-act="trend-monthly">每日</span>
+      <span class="chip ${fitTrendView === 'yearly' ? 'selected' : ''}" data-act="trend-yearly">每月</span>
     </div>
     ${html}`;
 }
 
-function renderTrendChart(data, maxCal, title) {
+function renderTrendChart(data, maxCal, title, granularity) {
   if (data.length === 0) return `<div class="card"><div class="empty-hint">暂无运动数据</div></div>`;
   const goals = Store.get('fitness_goals', {});
   const w = 700, h = 220, pad = { top: 20, right: 20, bottom: 40, left: 50 };
@@ -642,10 +654,16 @@ function renderTrendChart(data, maxCal, title) {
 
   // X轴标签（每隔一定数量显示一个）
   let xLabels = '';
-  const labelStep = Math.max(1, Math.floor(data.length / 8));
+  const labelStep = granularity === 'monthly' ? 1 : Math.max(1, Math.floor(data.length / 8));
   points.forEach((p, i) => {
     if (i % labelStep === 0 || i === points.length - 1) {
-      const label = fitTrendView === 'monthly' ? String(+p.date.slice(8)) : p.date.slice(5);
+      let label;
+      if (granularity === 'monthly') {
+        const m = +p.date.slice(5, 7);
+        label = m + '月';
+      } else {
+        label = String(+p.date.slice(8)); // 日
+      }
       xLabels += `<text x="${p.x}" y="${pad.top + chartH + 18}" text-anchor="${i === 0 ? 'start' : (i === points.length - 1 ? 'end' : 'middle')}" font-size="10" fill="var(--text-dim)">${label}</text>`;
     }
   });
@@ -691,13 +709,13 @@ function bindFitnessTrend() {
   const body = document.getElementById('fitness-body');
   if (!body) return;
   // 视图切换
-  body.querySelectorAll('[data-act="trend-daily"], [data-act="trend-monthly"]').forEach((el) => {
+  body.querySelectorAll('[data-act="trend-monthly"], [data-act="trend-yearly"]').forEach((el) => {
     el.addEventListener('click', () => {
-      fitTrendView = el.getAttribute('data-act') === 'trend-monthly' ? 'monthly' : 'daily';
+      fitTrendView = el.getAttribute('data-act') === 'trend-yearly' ? 'yearly' : 'monthly';
       renderFitness();
     });
   });
-  // 月视图翻月
+  // 月/年视图翻页
   body.querySelectorAll('[data-act="trend-prev"]').forEach((btn) => {
     btn.addEventListener('click', () => { fitTrendOffset--; renderFitness(); });
   });
