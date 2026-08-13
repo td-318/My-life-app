@@ -86,18 +86,25 @@ function getTodaySchedule(dateStr) {
 }
 
 /* ---------- 视图状态 ---------- */
-let scheduleView = 'today'; // 'today' | 'week'
+let scheduleView = 'today'; // 'today' | 'calendar' | 'week'
 let scheduleDate = Utils.today();
+let calYear = 0; // 月历当前年
+let calMonth = 0; // 月历当前月（0-11）
 
 function renderSchedule() {
   const main = document.getElementById('main');
-  const sub = scheduleView === 'week' ? '每周课表' : '今日日程';
+  const sub = scheduleView === 'calendar' ? '月历' : (scheduleView === 'week' ? '每周课表' : '今日日程');
+  const viewTitles = { calendar: '月历', today: '今日日程', week: '每周课表' };
   main.innerHTML = `
     <div class="page-head">
       <div class="page-title">日程课表</div>
       <div class="tabs">
-        <span class="tab ${scheduleView === 'today' ? 'active' : ''}" data-view="today">今日日程</span>
-        <span class="tab ${scheduleView === 'week' ? 'active' : ''}" data-view="week">每周课表</span>
+        ${Object.keys(viewTitles)
+          .map(
+            (v) =>
+              `<span class="tab ${scheduleView === v ? 'active' : ''}" data-view="${v}">${viewTitles[v]}</span>`
+          )
+          .join('')}
       </div>
     </div>
     <div id="schedule-body"></div>
@@ -117,6 +124,9 @@ function renderScheduleBody() {
   if (scheduleView === 'week') {
     body.innerHTML = renderWeekGrid();
     bindWeekGrid(body);
+  } else if (scheduleView === 'calendar') {
+    body.innerHTML = renderCalendarView();
+    bindCalendarView(body);
   } else {
     body.innerHTML = renderTodayView();
     bindTodayView(body);
@@ -268,6 +278,106 @@ function openCourseModal(course, presetWd, presetHour) {
   }
 }
 
+/* ================= 月历视图 ================= */
+function renderCalendarView() {
+  const today = Utils.today();
+  // 计算网格起点：该月 1 号所在周，周一为起点，连续 42 格
+  if (calYear === 0 || calMonth === 0) {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+  }
+  const firstOfMonth = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-01`;
+  const leading = Utils.weekdayOf(firstOfMonth) - 1; // 周一为第一天
+  const gridStart = Utils.addDays(firstOfMonth, -leading);
+
+  let html = `
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between">
+        <span style="font-size:16px;font-weight:700">${calYear}年${calMonth + 1}月</span>
+        <span class="date-nav">
+          <button class="btn small" id="cal-prev">← 上一月</button>
+          <button class="btn small" id="cal-today" style="min-width:70px">回今天</button>
+          <button class="btn small" id="cal-next">下一月 →</button>
+        </span>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-head"></div>`;
+  Utils.weekNames().forEach((name) => {
+    html += `<div class="cal-head">${name}</div>`;
+  });
+  // 42 格
+  for (let i = 0; i < 42; i++) {
+    const d = Utils.addDays(gridStart, i);
+    const dNum = +d.slice(8);
+    const inMonth = d.slice(0, 7) === `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+    const isToday = d === today;
+    const items = getTodaySchedule(d);
+    // 按类型分组 → 彩色小条
+    const byType = { course: [], temp: [], workout: [] };
+    items.forEach((it) => {
+      if (byType[it.type] !== undefined) byType[it.type].push(it);
+    });
+    let bars = '';
+    const order = ['course', 'temp', 'workout'];
+    let shown = 0;
+    for (const t of order) {
+      if (byType[t].length) {
+        shown++;
+        bars += `<span class="cal-bar ${t}" title="${byType[t].map((x) => x.startTime + ' ' + x.title).join('\n')}"></span>`;
+        if (shown === 3) break;
+      }
+    }
+    if (shown === 0 && items.length > 0) {
+      // 没有类型能对应时兜底显示一条
+    }
+    const extra = items.length - shown > 0 ? `<span class="cal-more">+${items.length - shown} 更多</span>` : '';
+    html += `
+      <div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''}" data-date="${d}">
+        <div class="cal-date">${dNum}</div>
+        <div class="cal-bars">${bars}${extra}</div>
+      </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function bindCalendarView(body) {
+  body.querySelector('#cal-prev').addEventListener('click', () => {
+    // 上一月
+    calMonth--;
+    if (calMonth < 0) {
+      calMonth = 11;
+      calYear--;
+    }
+    renderSchedule();
+  });
+  body.querySelector('#cal-next').addEventListener('click', () => {
+    calMonth++;
+    if (calMonth > 11) {
+      calMonth = 0;
+      calYear++;
+    }
+    renderSchedule();
+  });
+  body.querySelector('#cal-today').addEventListener('click', () => {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    renderSchedule();
+  });
+  // 点击某天 → 进入该天的"今日日程"
+  body.querySelectorAll('.cal-cell').forEach((cell) => {
+    cell.addEventListener('click', () => {
+      const date = cell.getAttribute('data-date');
+      scheduleDate = date;
+      scheduleView = 'today';
+      renderSchedule();
+    });
+  });
+}
+
 /* ================= 今日日程视图 ================= */
 function renderTodayView() {
   const items = getTodaySchedule(scheduleDate);
@@ -301,19 +411,21 @@ function renderTodayView() {
       const keyAttr = it.type === 'course' ? `data-weeklyid="${it.weeklyId || ''}"` : (it.type === 'workout' ? `data-planid="${it.planId || ''}"` : '');
       timeline += `
         <div class="ts-item ${cls}" data-id="${it.id}" data-type="${it.type}" ${keyAttr}>
-          <span class="ts-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}</span>
-          <span class="ts-tag ${tagCls[it.type]}">${tagMap[it.type]}</span>
-          <div class="ts-title">${it.title}</div>
-          ${it.note ? `<div class="ts-note">${it.note}</div>` : ''}
-          <div class="ts-meta">
-            ${
-              it.type === 'workout'
-                ? `<label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                     <input type="checkbox" data-act="workout-done" ${it.done ? 'checked' : ''}> 已完成
-                   </label>`
-                : ''
-            }
-            <button class="btn ghost small ts-edit" data-act="edit">编辑</button>
+          <span class="ts-bar ${it.type}"></span>
+          <div class="ts-body">
+            <span class="ts-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}<span class="ts-tag ${tagCls[it.type]}">${tagMap[it.type]}</span></span>
+            <div class="ts-title">${it.title}</div>
+            ${it.note ? `<div class="ts-note">${it.note}</div>` : ''}
+            <div class="ts-meta">
+              ${
+                it.type === 'workout'
+                  ? `<label class="ts-done">
+                       <input type="checkbox" data-act="workout-done" ${it.done ? 'checked' : ''}> 已完成
+                     </label>`
+                  : ''
+              }
+              <button class="btn ghost small ts-edit" data-act="edit">编辑</button>
+            </div>
           </div>
         </div>`;
     });

@@ -118,7 +118,7 @@ function renderFitnessQuickCard() {
     </div>`;
 }
 
-/* ---------- 今日日程卡片（横向时间轴） ---------- */
+/* ---------- 今日日程卡片（苹果风格横向时间轴） ---------- */
 function renderTodayCard() {
   const items = getTodaySchedule(Utils.today());
   const nowTime = Utils.nowTime();
@@ -134,22 +134,21 @@ function renderTodayCard() {
       const isNow = it.startTime <= nowTime && (it.endTime ? it.endTime > nowTime : true);
       const cls = (isNow ? ' now' : '') + (past ? ' past' : '');
       const tagMap = { course: '课程', temp: '临时', workout: '训练' };
-      const tagCls = { course: 'course', temp: 'temp', workout: 'workout' };
       inner += `
-        <div class="ht-item ${cls}" data-module="${it.type === 'workout' ? 'fitness' : 'schedule'}">
-          <div class="ht-top">
-            <span class="ht-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}</span>
-            <span class="ts-tag ${tagCls[it.type]}">${tagMap[it.type]}</span>
+        <div class="ht-chip ${cls}" data-module="${it.type === 'workout' ? 'fitness' : 'schedule'}">
+          <span class="ht-bar ${it.type}"></span>
+          <div class="ht-chip-body">
+            <div class="ht-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}<span class="ht-tag ${it.type}">${tagMap[it.type]}</span></div>
+            <div class="ht-title">${it.title}</div>
+            ${it.note ? `<div class="ht-note">${it.note}</div>` : ''}
+            ${
+              it.type === 'workout'
+                ? `<label class="ht-done">
+                     <input type="checkbox" data-act="home-workout-done" data-planid="${it.planId}" ${it.done ? 'checked' : ''}> 已完成
+                   </label>`
+                : ''
+            }
           </div>
-          <div class="ht-title">${it.title}</div>
-          ${it.note ? `<div class="ht-note">${it.note}</div>` : ''}
-          ${
-            it.type === 'workout'
-              ? `<label class="ht-done">
-                   <input type="checkbox" data-act="home-workout-done" data-planid="${it.planId}" ${it.done ? 'checked' : ''}> 已完成
-                 </label>`
-              : ''
-          }
         </div>`;
     });
     inner += `</div>`;
