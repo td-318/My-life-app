@@ -4,6 +4,7 @@
  * - 打卡记录 fitness_records：
  *     { id, date, startTime, parts[], duration, intensity('轻松'|'适中'|'力竭'), note, source('manual'|'auto'), planId?, planDoneId?, createdAt }
  * - 部位标签 fitness_parts：string[]
+ * - 每日运动目标 fitness_goals：{ 'YYYY-MM-DD': number }（每日期可独立设置）
  *
  * 联动：今日日程/首页的训练项勾选"完成"→ setPlanDone()。
  *   勾选完成 = 写 plan_done + 自动生成打卡（source:'auto'）；取消 = 删除 plan_done + 对应自动打卡。
@@ -202,8 +203,9 @@ function renderFitnessStats() {
   if (!fitRingDate) fitRingDate = today;
   const dayRecords = Fitness.getRecords().filter((r) => r.date === fitRingDate);
   const dayCal = dayRecords.reduce((t, r) => t + (r.calories || 0), 0);
-  const goal = Store.get('fitness_goal', {});
-  const goalCal = goal.calories || 0;
+  // 每日目标（fitness_goals: 按日期存储）
+  const goals = Store.get('fitness_goals', {});
+  const goalCal = goals[fitRingDate] || 0;
   const over = goalCal > 0 && dayCal > goalCal;
   const pct = goalCal > 0 ? Math.min(100, (dayCal / goalCal) * 100) : 0;
 
@@ -232,13 +234,13 @@ function renderFitnessStats() {
                 <div class="progress" style="max-width:280px">
                   <div style="width:${pct}%;background:${over ? 'var(--green)' : 'var(--accent)'}"></div>
                 </div>
-                <button class="btn small" id="fit-set-goal" style="margin-top:10px">调整目标</button>
+                <button class="btn small" id="fit-set-goal" style="margin-top:10px">调整该日目标</button>
               </div>
             `
             : `
               <div style="flex:1;min-width:180px">
-                <div class="empty-hint" style="padding:6px 0">还没设置运动目标。<br>设定后圆环会显示每日消耗进度。</div>
-                <button class="btn small primary" id="fit-set-goal" style="margin-top:10px">设置运动目标</button>
+                <div class="empty-hint" style="padding:6px 0">${Utils.dateTitle(fitRingDate)} 还没设置运动目标。<br>设定后圆环会显示该日消耗进度。</div>
+                <button class="btn small primary" id="fit-set-goal" style="margin-top:10px">设置该日目标</button>
               </div>
             `
         }
@@ -261,11 +263,13 @@ function bindFitnessStats() {
 }
 
 function openFitnessGoalModal() {
-  const goal = Store.get('fitness_goal', {});
+  if (!fitRingDate) fitRingDate = Utils.today();
+  const goals = Store.get('fitness_goals', {});
+  const currentGoal = goals[fitRingDate] || 0;
   const body = `
-    <div class="field"><label>运动目标（kcal/天）</label>
-      <input type="number" id="fit-goal" value="${goal.calories || ''}" min="0" placeholder="如 300"></div>
-    <div class="hint">设定后圆环会显示每日消耗进度，达成填满，超出变绿。</div>`;
+    <div class="field"><label>${Utils.dateTitle(fitRingDate)} 运动目标（kcal）</label>
+      <input type="number" id="fit-goal" value="${currentGoal || ''}" min="0" placeholder="如 300"></div>
+    <div class="hint">设定后该日圆环会显示消耗进度，达成填满，超出变绿。留空或0=不设目标。</div>`;
   Modal.open({
     title: '设置运动目标',
     body,
@@ -274,7 +278,10 @@ function openFitnessGoalModal() {
       const v = document.getElementById('fit-goal').value.trim();
       const calories = v === '' ? 0 : +v;
       if (v !== '' && (!calories || calories < 0)) { alert('请输入有效的卡路里'); return false; }
-      Store.set('fitness_goal', { calories });
+      const g = Store.get('fitness_goals', {});
+      if (calories > 0) g[fitRingDate] = calories;
+      else delete g[fitRingDate];
+      Store.set('fitness_goals', g);
       renderFitness();
     },
   });
@@ -468,7 +475,7 @@ function openFitnessRecordModal(rec) {
     </div>`;
 
   const body = `
-    <div class="field"><label>日期</label><input type="date" id="rec-date" value="${rec ? rec.date : Utils.today()}"></div>
+    <div class="field"><label>日期</label><input type="date" id="rec-date" value="${rec ? rec.date : (fitRingDate || Utils.today())}"></div>
     <div class="field-row">
       <div class="field"><label>开始时间</label><input type="time" id="rec-start" value="${rec ? rec.startTime : ''}"></div>
       <div class="field"><label>时长（分钟）</label><input type="number" id="rec-duration" value="${rec ? rec.duration : 60}" min="1"></div>
@@ -605,6 +612,7 @@ function renderFitnessTrend() {
 
 function renderTrendChart(data, maxCal, title) {
   if (data.length === 0) return `<div class="card"><div class="empty-hint">暂无运动数据</div></div>`;
+  const goals = Store.get('fitness_goals', {});
   const w = 700, h = 220, pad = { top: 20, right: 20, bottom: 40, left: 50 };
   const chartW = w - pad.left - pad.right;
   const chartH = h - pad.top - pad.bottom;
@@ -614,6 +622,7 @@ function renderTrendChart(data, maxCal, title) {
     y: pad.top + chartH - (d.cal / maxCal) * chartH,
     cal: d.cal,
     date: d.date,
+    goal: goals[d.date] || 0,
   }));
 
   // 折线路径
@@ -650,6 +659,16 @@ function renderTrendChart(data, maxCal, title) {
     }
   });
 
+  // 目标虚线（如果有目标的日子占比 > 20% 才画）
+  let goalLine = '';
+  const goalPoints = points.filter((p) => p.goal > 0);
+  if (goalPoints.length > data.length * 0.2) {
+    goalPoints.forEach((p) => {
+      const goalY = pad.top + chartH - (p.goal / maxCal) * chartH;
+      goalLine += `<circle cx="${p.x}" cy="${goalY}" r="2" fill="var(--amber)" stroke="none" opacity=".5"/>`;
+    });
+  }
+
   return `
     <div class="card">
       <div class="card-title"><span>${title}</span></div>
@@ -657,6 +676,7 @@ function renderTrendChart(data, maxCal, title) {
         <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="min-width:${w}px">
           <path d="${areaD}" fill="var(--green-soft)" opacity=".4"/>
           <path d="${lineD}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>
+          ${goalLine}
           ${yTicks}
           ${xLabels}
           ${dots}

@@ -30,7 +30,7 @@
 - `fitness_plan`：训练计划（**日期制** `{date: 'YYYY-MM-DD', startTime, endTime, parts[], note}`）
 - `fitness_plan_done`：计划完成 `{planId, date}`
 - `fitness_records`：打卡 `{date, parts[], startTime, duration, intensity, note}`（勾选自动生成时带 source 标记）
-- `fitness_goal`：今日运动目标 `{calories}`（健身顶部圆环用）
+- `fitness_goals`：每日运动目标 `{ 'YYYY-MM-DD': <calories> }`（健身顶部圆环用，每日期可独立设置，取代旧 `fitness_goal`）
 - `fitness_parts`：部位标签库（预设 胸/背/腿/肩/手臂/核心/有氧/全身 + 自定义）
 - `diet_records`：食物 `{date, meal 早午晚加餐, foodName, amount, calories, protein, carbs, fat}`
 - `diet_common_foods`：常用食物库
