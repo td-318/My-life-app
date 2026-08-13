@@ -37,6 +37,8 @@ const ANIME_STATUS = ['全部', '在看', '想看', '已看完', '弃番'];
 const ANIME_TYPES = ['动漫', '漫画', '电影', '电视剧', '书', '纪录片'];
 let animeFilter = '全部';
 let animeSearch = '';
+let animeTypeFilter = '全部'; // 类型筛选
+let animeRatingFilter = '全部'; // 评分筛选
 let animeDetailId = null; // 正在查看详情的作品 id
 
 function renderAnime() {
@@ -58,6 +60,18 @@ function renderAnime() {
         (s) => `<span class="tab ${s === animeFilter ? 'active' : ''}" data-status="${s}">${s}</span>`
       ).join('')}
     </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+      <span style="font-size:13px;color:var(--text-dim)">类型：</span>
+      <select id="anime-type-filter" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+        <option value="全部" ${animeTypeFilter === '全部' ? 'selected' : ''}>全部</option>
+        ${ANIME_TYPES.map((t) => `<option value="${t}" ${animeTypeFilter === t ? 'selected' : ''}>${t}</option>`).join('')}
+      </select>
+      <span style="font-size:13px;color:var(--text-dim);margin-left:8px">评分：</span>
+      <select id="anime-rating-filter" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+        <option value="全部" ${animeRatingFilter === '全部' ? 'selected' : ''}>全部</option>
+        ${[1,2,3,4,5,6,7,8,9,10].map((r) => `<option value="${r}" ${animeRatingFilter === String(r) ? 'selected' : ''}>${r}分</option>`).join('')}
+      </select>
+    </div>
     <div id="anime-body"></div>
   `;
 
@@ -74,6 +88,16 @@ function renderAnime() {
       renderAnime();
     });
   });
+  // 类型筛选
+  document.getElementById('anime-type-filter').addEventListener('change', (e) => {
+    animeTypeFilter = e.target.value;
+    renderAnimeCards();
+  });
+  // 评分筛选
+  document.getElementById('anime-rating-filter').addEventListener('change', (e) => {
+    animeRatingFilter = e.target.value;
+    renderAnimeCards();
+  });
 
   renderAnimeCards();
 }
@@ -82,6 +106,8 @@ function renderAnimeCards() {
   const body = document.getElementById('anime-body');
   let list = Anime.getItems();
   if (animeFilter !== '全部') list = list.filter((i) => i.status === animeFilter);
+  if (animeTypeFilter !== '全部') list = list.filter((i) => i.type === animeTypeFilter);
+  if (animeRatingFilter !== '全部') list = list.filter((i) => i.rating !== null && i.rating >= +animeRatingFilter);
   if (animeSearch) {
     list = list.filter((i) => i.name.toLowerCase().includes(animeSearch.toLowerCase()));
   }
