@@ -252,12 +252,11 @@ function renderFitnessStats() {
 function bindFitnessStats() {
   const btn = document.getElementById('fit-set-goal');
   if (btn) btn.addEventListener('click', openFitnessGoalModal);
-  // 点击日期卡跳转
+  // 点击日期卡跳转，刷新整个模块（保持当前 tab）
   document.querySelectorAll('[data-fit-day]').forEach((el) => {
     el.addEventListener('click', () => {
       fitRingDate = el.getAttribute('data-fit-day');
-      renderFitnessStats();
-      bindFitnessStats();
+      renderFitness();
     });
   });
 }
