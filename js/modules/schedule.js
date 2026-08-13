@@ -29,7 +29,8 @@ function getTodaySchedule(dateStr) {
   const items = [];
 
   // 1) 固定课表（按 weekday，扣除当日 cancel 的）
-  const weekly = Schedule.getWeekly().filter((c) => c.weekday === weekday);
+  // 注意：weekday 可能以数字或字符串形式存储，统一用 Number() 比较，避免课表漏掉
+  const weekly = Schedule.getWeekly().filter((c) => +c.weekday === +weekday);
   const overrides = Schedule.getOverrides().filter(
     (o) => o.date === dateStr && o.action === 'cancel'
   );
