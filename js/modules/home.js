@@ -1,6 +1,6 @@
 /* ===== 首页总览（纯聚合展示层，不做数据编辑） =====
- * - 今日日程时间轴（来自 getTodaySchedule，含训练项勾选）
- * - 四张摘要卡片（健身/饮食/追番/记账），点击跳转对应模块
+ * - 横向今日日程时间轴（来自 getTodaySchedule，含课程/临时/训练，训练可勾选完成）
+ * - 四张小卡片：今日待办 / 今日摄入(热量圆环) / 今日开销(与记账同步) / 今日运动
  */
 
 function renderHome() {
@@ -9,12 +9,13 @@ function renderHome() {
     <div class="page-head">
       <div class="page-title">首页总览</div>
     </div>
-    <div class="home-top">
-      <div class="home-col home-col-main">${renderTodayCard()}</div>
-      <div class="home-col home-col-todo">${renderHomeTodoCard().html}</div>
+    ${renderTodayCard()}
+    <div class="home-quick-grid">
+      ${renderHomeTodoCard().html}
+      ${renderDietQuickCard()}
+      ${renderExpenseQuickCard()}
+      ${renderFitnessQuickCard()}
     </div>
-    ${renderTodayFinanceCard()}
-    ${renderSummaryCards()}
   `;
 
   // 卡片跳转
@@ -39,7 +40,85 @@ function renderHome() {
   renderHomeTodoCard().bind(main);
 }
 
-/* ---------- 今日日程卡片 ---------- */
+/* ---------- 首页四张小卡片 ---------- */
+/* 今日摄入（圆环） */
+function renderDietQuickCard() {
+  const diet = Diet.getTodayDietSummary();
+  const dietCal = diet.sum.calories;
+  const dietGoal = diet.goal && diet.goal.calories ? diet.goal.calories : 0;
+  const dietOver = dietGoal > 0 && dietCal > dietGoal;
+  const dietPct = dietGoal > 0 ? (dietCal / dietGoal) * 100 : 0;
+  let dietSub;
+  if (diet.hasRecords) {
+    dietSub = dietGoal
+      ? `${dietCal}/${dietGoal} kcal${dietOver ? ' · 已超限' : ''}`
+      : `今日 ${dietCal} kcal · ${diet.sum.protein}g 蛋白`;
+  } else {
+    dietSub = dietGoal
+      ? `今天还没记录饮食，已达 0 kcal`
+      : `今天还没记录饮食`;
+  }
+  const dietRing = dietGoal > 0
+    ? `<div class="diet-ring-wrap quick-ring">
+        ${Utils.ringSVG({ size: 104, thickness: 11, pct: dietPct, over: dietOver })}
+        <div class="diet-ring-center">
+          <div class="diet-ring-num ${dietOver ? 'over' : ''}">${dietCal}</div>
+          <div class="diet-ring-lbl">/ ${dietGoal} kcal</div>
+        </div>
+      </div>`
+    : `<div class="empty-hint" style="padding:22px 0">未设置热量上限，<br>去饮食记录里设一下</div>`;
+
+  return `
+    <div class="card summary-card summary-card-ring" data-module="diet">
+      <div class="sc-head"><span class="sc-dot" style="background:var(--amber)"></span>今日摄入</div>
+      ${dietRing}
+      <div class="sc-sub" style="margin-top:8px">${dietSub}</div>
+    </div>`;
+}
+
+/* 今日开销 */
+function renderExpenseQuickCard() {
+  const today = Utils.today();
+  const todayRecords = Finance.getRecords().filter((r) => r.date === today);
+  const todayExpense = todayRecords
+    .filter((r) => r.type === '支出')
+    .reduce((t, r) => t + +r.amount, 0);
+  const todayIncome = todayRecords
+    .filter((r) => r.type === '收入')
+    .reduce((t, r) => t + +r.amount, 0);
+  const hasRec = todayRecords.length > 0;
+  const sub = hasRec
+    ? `今日收入 ¥${todayIncome.toFixed(2)} · 支出 ${todayRecords.filter(r => r.type === '支出').length} 笔`
+    : `今天还没有记账，点击记一笔`;
+
+  return `
+    <div class="card summary-card" data-module="finance">
+      <div class="sc-head"><span class="sc-dot" style="background:var(--accent)"></span>今日开销</div>
+      <div class="sc-main ${todayExpense > 0 ? 'money-out' : ''}">¥${todayExpense.toFixed(2)}</div>
+      <div class="sc-sub">${sub}</div>
+    </div>`;
+}
+
+/* 今日运动 */
+function renderFitnessQuickCard() {
+  const fit = Fitness.getWeeklyFitnessSummary();
+  let fitMain = '—';
+  let fitSub = `今天还没训练，点击记录`;
+  if (fit.weekDays > 0) {
+    fitMain = fit.weekDays + ' 天';
+    fitSub = fit.last
+      ? `最近训练 ${fit.last.date.slice(5)} · ${fit.last.parts.join('+')}`
+      : `本周已训练 ${fit.weekDays} 天`;
+  }
+  return `
+    <div class="card summary-card" data-module="fitness">
+      <div class="sc-head"><span class="sc-dot" style="background:var(--green)"></span>今日运动</div>
+      <div class="sc-main">${fitMain}</div>
+      <div class="sc-sub">${fitSub}</div>
+    </div>`;
+}
+
+/* ---------- 今日日程卡片（横向时间轴） ---------- */
 function renderTodayCard() {
   const items = getTodaySchedule(Utils.today());
   const nowTime = Utils.nowTime();
@@ -49,7 +128,7 @@ function renderTodayCard() {
   if (items.length === 0) {
     inner = `<div class="empty-hint">今天暂无安排，好好休息。</div>`;
   } else {
-    inner = `<div class="timeline">`;
+    inner = `<div class="h-timeline">`;
     items.forEach((it) => {
       const past = it.endTime && it.endTime <= nowTime;
       const isNow = it.startTime <= nowTime && (it.endTime ? it.endTime > nowTime : true);
@@ -57,18 +136,18 @@ function renderTodayCard() {
       const tagMap = { course: '课程', temp: '临时', workout: '训练' };
       const tagCls = { course: 'course', temp: 'temp', workout: 'workout' };
       inner += `
-        <div class="ts-item ${cls}" data-module="${it.type === 'workout' ? 'fitness' : 'schedule'}">
-          <span class="ts-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}</span>
-          <span class="ts-tag ${tagCls[it.type]}">${tagMap[it.type]}</span>
-          <div class="ts-title">${it.title}</div>
-          ${it.note ? `<div class="ts-note">${it.note}</div>` : ''}
+        <div class="ht-item ${cls}" data-module="${it.type === 'workout' ? 'fitness' : 'schedule'}">
+          <div class="ht-top">
+            <span class="ht-time">${it.startTime}${it.endTime ? ' - ' + it.endTime : ''}</span>
+            <span class="ts-tag ${tagCls[it.type]}">${tagMap[it.type]}</span>
+          </div>
+          <div class="ht-title">${it.title}</div>
+          ${it.note ? `<div class="ht-note">${it.note}</div>` : ''}
           ${
             it.type === 'workout'
-              ? `<div class="ts-meta">
-                   <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                     <input type="checkbox" data-act="home-workout-done" data-planid="${it.planId}" ${it.done ? 'checked' : ''}> 已完成
-                   </label>
-                 </div>`
+              ? `<label class="ht-done">
+                   <input type="checkbox" data-act="home-workout-done" data-planid="${it.planId}" ${it.done ? 'checked' : ''}> 已完成
+                 </label>`
               : ''
           }
         </div>`;
@@ -83,118 +162,5 @@ function renderTodayCard() {
         <a href="javascript:void(0)" id="home-schedule-link" style="font-size:13px;color:var(--accent)">查看完整日程 →</a>
       </div>
       ${inner}
-    </div>`;
-}
-
-/* ---------- 今日总开销卡片 ---------- */
-function renderTodayFinanceCard() {
-  const today = Utils.today();
-  // 今日支出合计（记账模块数据）
-  const todayRecords = Finance.getRecords().filter((r) => r.date === today);
-  const todayExpense = todayRecords
-    .filter((r) => r.type === '支出')
-    .reduce((t, r) => t + +r.amount, 0);
-  const todayIncome = todayRecords
-    .filter((r) => r.type === '收入')
-    .reduce((t, r) => t + +r.amount, 0);
-
-  const hasRec = todayRecords.length > 0;
-  const sub = hasRec
-    ? `今日收入 ¥${todayIncome.toFixed(2)} · 支出 ${todayRecords.filter(r => r.type === '支出').length} 笔`
-    : `<span class="empty-hint">今天还没有记账，点击记一笔</span>`;
-
-  return `
-    <div class="card summary-card home-finance-card" data-module="finance">
-      <div class="card-title">
-        <span style="display:flex;align-items:center;gap:8px"><span class="sc-dot" style="background:var(--accent)"></span>今日总开销</span>
-        <span class="sub">${today}</span>
-      </div>
-      <div class="home-finance-main">
-        <span class="home-finance-num ${todayExpense > 0 ? 'money-out' : ''}">¥${todayExpense.toFixed(2)}</span>
-        <span class="home-finance-sub">${sub}</span>
-      </div>
-    </div>`;
-}
-
-/* ---------- 四模块摘要卡片 ---------- */
-function renderSummaryCards() {
-  // 健身
-  const fit = Fitness.getWeeklyFitnessSummary();
-  let fitSub;
-  if (fit.weekDays > 0) {
-    fitSub = fit.last
-      ? `最近训练 ${fit.last.date.slice(5)} · ${fit.last.parts.join('+')}`
-      : `本周已训练 ${fit.weekDays} 天`;
-  } else {
-    fitSub = `<span class="empty-hint">今天还没训练，点击记录</span>`;
-  }
-
-  // 饮食
-  const diet = Diet.getTodayDietSummary();
-  const dietCal = diet.sum.calories;
-  const dietGoal = diet.goal && diet.goal.calories ? diet.goal.calories : 0;
-  const dietOver = dietGoal > 0 && dietCal > dietGoal;
-  const dietPct = dietGoal > 0 ? (dietCal / dietGoal) * 100 : 0;
-  let dietSub;
-  if (diet.hasRecords) {
-    dietSub = dietGoal
-      ? `${dietCal}/${dietGoal} kcal${dietOver ? ' · 已超限' : ''}`
-      : `今日 ${dietCal} kcal · ${diet.sum.protein}g 蛋白`;
-  } else {
-    dietSub = dietGoal
-      ? `今天还没记录饮食，已达 0 kcal`
-      : `<span class="empty-hint">今天还没记录饮食</span>`;
-  }
-  // 圆环：只要设置了预算上限就始终显示（0 kcal 也显示空环），否则引导设置目标
-  const dietRing = dietGoal > 0
-    ? `<div class="diet-ring-wrap">
-        ${Utils.ringSVG({ size: 104, thickness: 11, pct: dietPct, over: dietOver })}
-        <div class="diet-ring-center">
-          <div class="diet-ring-num ${dietOver ? 'over' : ''}">${dietCal}</div>
-          <div class="diet-ring-lbl">/ ${dietGoal} kcal</div>
-        </div>
-      </div>`
-    : `<div class="empty-hint" style="padding:22px 0">未设置热量上限，<br>去饮食记录里设一下</div>`;
-
-  // 追番
-  const updateCount = Anime.getAnimeUpdateCount();
-  const recentWatching = Anime.getRecentWatching();
-  let animeSub;
-  if (updateCount > 0) {
-    animeSub = `有 ${updateCount} 部更新可看`;
-  } else if (recentWatching.length > 0) {
-    animeSub = recentWatching
-      .map((w) => `${w.name} ${w.progress}${w.total ? '/' + w.total : ''}`)
-      .join(' · ');
-  } else {
-    animeSub = `<span class="empty-hint">没有在追的作品</span>`;
-  }
-
-  // 记账
-  const fin = Finance.getMonthlyFinanceSummary();
-  let finSub;
-  if (fin.expense > 0 || fin.income > 0) {
-    finSub = `${fin.month} 支出 ¥${fin.expense.toFixed(2)} · 结余 ¥${fin.balance.toFixed(2)}`;
-  } else {
-    finSub = `<span class="empty-hint">本月还没有记账</span>`;
-  }
-
-  const card = (color, module, name, main, sub) => `
-    <div class="card summary-card" data-module="${module}">
-      <div class="sc-head"><span class="sc-dot" style="background:${color}"></span>${name}</div>
-      <div class="sc-main">${main}</div>
-      <div class="sc-sub">${sub}</div>
-    </div>`;
-
-  return `
-    <div class="summary-grid" style="margin-top:16px">
-      ${card('var(--green)', 'fitness', '健身打卡', fit.weekDays ? fit.weekDays + ' 天' : '—', fitSub)}
-      <div class="card summary-card summary-card-ring" data-module="diet">
-        <div class="sc-head"><span class="sc-dot" style="background:var(--amber)"></span>今日摄入</div>
-        ${dietRing}
-        <div class="sc-sub" style="margin-top:8px">${dietSub}</div>
-      </div>
-      ${card('var(--purple)', 'anime', '追番记录', updateCount > 0 ? updateCount + ' 部更新' : (recentWatching.length ? '在追' : '—'), animeSub)}
-      ${card('var(--accent)', 'finance', '记账', fin.expense > 0 || fin.income > 0 ? '¥' + fin.expense.toFixed(0) : '—', finSub)}
     </div>`;
 }

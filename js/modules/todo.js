@@ -47,7 +47,6 @@ const Todo = {
 function renderHomeTodoCard() {
   const today = Utils.today();
   const list = Todo.getByDate(today);
-  const undone = Todo.undoneCount(today);
 
   let inner;
   if (list.length === 0) {
@@ -69,11 +68,8 @@ function renderHomeTodoCard() {
 
   return {
     html: `
-      <div class="card">
-        <div class="card-title">
-          <span>今日待办</span>
-          <span class="sub">${undone > 0 ? `还有 ${undone} 项未完成` : list.length ? '全部完成 🎉' : '—'}</span>
-        </div>
+      <div class="card summary-card">
+        <div class="sc-head" style="margin-bottom:8px"><span class="sc-dot" style="background:var(--accent)"></span>今日待办</div>
         ${inner}
         <button class="btn small" id="todo-add" style="margin-top:8px">+ 添加待办</button>
       </div>`,

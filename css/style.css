@@ -265,13 +265,46 @@ body {
 .money-out { color: var(--red); font-weight: 600; }
 .over-budget { color: var(--red); font-weight: 700; }
 
-/* ===== 首页顶部布局（今日日程 + 今日待办） ===== */
-.home-top { display: flex; gap: 16px; align-items: flex-start; }
-.home-top .home-col-main { flex: 1.6; min-width: 0; }
-.home-top .home-col-todo { flex: 1; min-width: 0; }
-/* 窄屏堆叠 */
-@media (max-width: 860px) {
-  .home-top { flex-direction: column; }
+/* ===== 首页：横向时间轴 ===== */
+.h-timeline {
+  display: flex; gap: 0; overflow-x: auto;
+  padding: 6px 2px 4px;
+}
+.ht-item {
+  position: relative; flex: 1; min-width: 148px; max-width: 220px;
+  padding: 18px 14px 10px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--border);
+  margin-right: 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.ht-item:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+/* 顶部圆点 + 横线 */
+.ht-item::before {
+  content: ""; position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--border); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border);
+}
+.h-timeline::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px;
+  background: var(--border);
+}
+.h-timeline { position: relative; }
+.ht-item.past { opacity: .55; }
+.ht-item.past::before { background: var(--text-dim); }
+.ht-item.now { border-color: var(--accent); }
+.ht-item.now::before { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ht-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ht-time { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.ht-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.ht-note { font-size: 12px; color: var(--text-dim); }
+.ht-done { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; margin-top: 4px; }
+.ht-done input { accent-color: var(--accent); cursor: pointer; }
+
+/* ===== 首页：四张小卡片网格 ===== */
+.home-quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+.home-quick-grid .summary-card-ring .quick-ring { margin: 4px auto 0; }
+/* 窄屏：2 列 */
+@media (max-width: 1100px) {
+  .home-quick-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* 今日待办列表 */
@@ -287,13 +320,6 @@ body {
 .todo-item.done .todo-title { color: var(--text-dim); text-decoration: line-through; }
 .todo-item [data-act="todo-del"] { opacity: 0; color: var(--red); }
 .todo-item:hover [data-act="todo-del"] { opacity: 1; }
-
-/* 今日总开销卡片 */
-.home-finance-card { cursor: pointer; transition: transform .12s, box-shadow .12s; }
-.home-finance-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
-.home-finance-main { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.home-finance-num { font-size: 28px; font-weight: 700; }
-.home-finance-sub { font-size: 12px; color: var(--text-dim); }
 
 /* ===== 空心圆环 ===== */
 .ring { display: block; }
