@@ -50,11 +50,6 @@ function renderAnime() {
     if (item) { renderAnimeDetail(item); return; }
     animeDetailId = null;
   }
-  // 排名页面
-  if (animeView === 'rank') {
-    renderAnimeRank();
-    return;
-  }
   const main = document.getElementById('main');
   main.innerHTML = `
     <div class="page-head">
@@ -147,7 +142,7 @@ function renderAnimeCards() {
     });
     html += `</div>`;
   }
-  body.innerHTML = html + `<div style="display:flex;gap:8px;justify-content:center;margin-top:16px"><button class="btn" id="anime-go-rank">🏆 排名管理</button><button class="fab" id="anime-add">+</button></div>`;
+  body.innerHTML = html + `<button class="fab" id="anime-add">+</button>`;
 
   // 点击作品卡片 → 详情页
   body.querySelectorAll('.anime-card').forEach((card) => {
@@ -161,33 +156,23 @@ function renderAnimeCards() {
     animeDetailId = 'new';
     renderAnime();
   });
-  body.querySelector('#anime-go-rank')?.addEventListener('click', () => {
-    animeView = 'rank';
-    renderAnime();
-  });
 }
 
-/* ================= 排名管理 ================= */
+/* ================= 排名管理（独立模块） ================= */
 function renderAnimeRank() {
   const main = document.getElementById('main');
   const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
   const allItems = Anime.getItems();
-  // 确保排名列表中的作品都存在，移除已删除的
   ranking.rank = ranking.rank.filter((id) => allItems.some((x) => x.id === id));
   // 不在排名中的作品
   const unranked = allItems.filter((x) => !ranking.rank.includes(x.id));
 
   main.innerHTML = `
     <div class="page-head">
-      <div class="page-title" style="cursor:pointer" id="anime-rank-back">← 返回列表</div>
       <div class="page-title">🏆 我的排名</div>
     </div>
     <div id="anime-rank-body"></div>
   `;
-  main.querySelector('#anime-rank-back').addEventListener('click', () => {
-    animeView = 'list';
-    renderAnime();
-  });
 
   const body = document.getElementById('anime-rank-body');
   let html = '';

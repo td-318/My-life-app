@@ -31,6 +31,7 @@ window.addEventListener('DOMContentLoaded', () => {
   Router.register('fitness', renderFitness);
   Router.register('diet', renderDiet);
   Router.register('anime', renderAnime);
+  Router.register('anime-rank', renderAnimeRank);
   Router.register('finance', renderFinance);
 
   // 启动路由
