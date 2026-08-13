@@ -180,6 +180,7 @@ function ensureAnimeFab() {
   }
   fab.onclick = () => {
     animeDetailId = 'new';
+    animeFilter = '全部';
     renderAnime();
   };
 }
