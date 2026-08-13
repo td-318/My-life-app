@@ -384,9 +384,8 @@ body {
 .diet-ring-lbl { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 .diet-ring-warn { font-size: 11px; color: var(--red); margin-top: 2px; font-weight: 600; }
 
-/* 饮食模块：大圆环偏左 + 三大营养素右侧 */
+/* 饮食模块：大圆环居中 + 三大营养素右侧 */
 .diet-summary-top { display: flex; align-items: center; gap: 28px; justify-content: center; }
-.diet-summary-top .diet-ring-wrap { margin-left: -20px; }
 .diet-macros { display: flex; gap: 22px; flex: 1; min-width: 200px; flex-wrap: wrap; }
 .macro-item { text-align: center; }
 .macro-name { font-size: 12px; color: var(--text-dim); margin-bottom: 3px; }

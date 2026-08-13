@@ -152,11 +152,9 @@ function renderDietBody() {
       if (rec) deleteFood(rec);
     });
   });
-  body.querySelector('#diet-add').addEventListener('click', () => openFoodModal(null));
-  // 点击餐次卡片 → 添加食物
+  // 点击餐次卡片 → 添加食物（点击卡片任意位置，但排除编辑/删除按钮）
   body.querySelectorAll('.diet-meal-card').forEach((card) => {
     card.addEventListener('click', (e) => {
-      // 如果点击的是编辑/删除按钮或内部已有操作，不触发
       if (e.target.closest('[data-act]') || e.target.closest('.row-actions')) return;
       openFoodModal(null, card.getAttribute('data-meal'));
     });
