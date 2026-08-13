@@ -668,13 +668,18 @@ function renderTrendChart(data, maxCal, title, granularity) {
     }
   });
 
-  // 圆点 + 数值标签
+  // 圆点 + hover tooltip（去掉数值标签，改用 SVG title 和 tooltip 框）
   let dots = '';
   points.forEach((p) => {
     if (p.cal > 0) {
-      dots += `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="var(--green)" stroke="#fff" stroke-width="1.5"/>`;
-      const label = `${p.cal}`;
-      dots += `<text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="10" fill="var(--green)" font-weight="600">${label}</text>`;
+      // 月视图：显示月份名；日视图：显示日期
+      let dateLabel = granularity === 'monthly' ? `${+p.date.slice(5,7)}月` : p.date;
+      dots += `<g class="trend-point">
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--green)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+        <rect x="${p.x - 36}" y="${p.y - 28}" width="72" height="22" rx="4" fill="rgba(0,0,0,.75)" style="opacity:0;pointer-events:none" class="tip-bg"/>
+        <text x="${p.x}" y="${p.y - 13}" text-anchor="middle" font-size="11" fill="#fff" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${dateLabel} ${p.cal} kcal</text>
+        <title>${dateLabel} ${p.cal} kcal</title>
+      </g>`;
     }
   });
 
