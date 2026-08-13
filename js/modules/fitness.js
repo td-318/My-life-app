@@ -156,6 +156,8 @@ const Fitness = {
 
 /* ---------- 视图状态 ---------- */
 let fitnessFilter = '全部';
+let fitnessActiveView = 'records'; // 记住当前活跃的 tab
+let fitRingDate = ''; // 卡路里圆环当前显示的日期，空=今天
 
 function renderFitness() {
   const main = document.getElementById('main');
@@ -168,6 +170,7 @@ function renderFitness() {
     <div class="tabs" id="fitness-tabs">
       <span class="tab active" data-view="records">打卡记录</span>
       <span class="tab" data-view="week">训练计划</span>
+      <span class="tab" data-view="trend">运动趋势</span>
     </div>
     <div id="fitness-body"></div>
   `;
@@ -179,35 +182,36 @@ function renderFitness() {
   const body = document.getElementById('fitness-body');
 
   const show = (view) => {
+    fitnessActiveView = view;
     tabs.forEach((t) =>
       t.classList.toggle('active', t.getAttribute('data-view') === view)
     );
     if (view === 'week') body.innerHTML = renderFitnessWeek();
+    else if (view === 'trend') body.innerHTML = renderFitnessTrend();
     else body.innerHTML = renderFitnessRecords();
     bindFitnessBody(view);
   };
 
   tabs.forEach((t) => t.addEventListener('click', () => show(t.getAttribute('data-view'))));
-  show('records');
+  show(fitnessActiveView);
 }
 
-/* ---------- 顶部统计（运动消耗卡路里圆环） ---------- */
+/* ---------- 顶部统计（运动消耗卡路里圆环，可滚动日期） ---------- */
 function renderFitnessStats() {
   const today = Utils.today();
-  // 计算今日运动卡路里（手记打卡 + 勾选完成自动生成的部分）
-  const todayRecords = Fitness.getRecords().filter((r) => r.date === today);
-  const todayCal = todayRecords.reduce((t, r) => t + (r.calories || 0), 0);
-  // 今日运动目标（fitness_goal）
+  if (!fitRingDate) fitRingDate = today;
+  const dayRecords = Fitness.getRecords().filter((r) => r.date === fitRingDate);
+  const dayCal = dayRecords.reduce((t, r) => t + (r.calories || 0), 0);
   const goal = Store.get('fitness_goal', {});
   const goalCal = goal.calories || 0;
-  const over = goalCal > 0 && todayCal > goalCal;
-  const pct = goalCal > 0 ? Math.min(100, (todayCal / goalCal) * 100) : 0;
+  const over = goalCal > 0 && dayCal > goalCal;
+  const pct = goalCal > 0 ? Math.min(100, (dayCal / goalCal) * 100) : 0;
 
-  const calHtml = fitnessTodayBar();
+  const calHtml = fitnessTodayBar(today);
 
   document.getElementById('fitness-stats').innerHTML = `
     <div class="card">
-      <div class="card-title"><span>运动消耗卡路里</span><span class="sub">${Utils.dateTitle(today)}</span></div>
+      <div class="card-title"><span>运动消耗卡路里</span><span class="sub">${Utils.dateTitle(fitRingDate)}</span></div>
       <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
         ${
           goalCal > 0
@@ -215,26 +219,26 @@ function renderFitnessStats() {
               <div class="diet-ring-wrap">
                 ${Utils.ringSVG({ size: 150, thickness: 13, pct, over, color: over ? 'var(--green)' : 'var(--accent)' })}
                 <div class="diet-ring-center">
-                  <div class="diet-ring-num" style="${over ? 'color:var(--green)' : ''}">${todayCal}</div>
+                  <div class="diet-ring-num" style="${over ? 'color:var(--green)' : ''}">${dayCal}</div>
                   <div class="diet-ring-lbl">/ ${goalCal} kcal</div>
                 </div>
               </div>
               ${
                 over
-                  ? `<div class="hint" style="color:var(--green);font-weight:600">已达成并超出目标 ${todayCal - goalCal} kcal 🎉</div>`
-                  : `<div class="hint">达成目标圆环填满，超出会变绿</div>`
+                  ? `<div class="hint" style="color:var(--green);font-weight:600">已达成并超出目标 ${dayCal - goalCal} kcal 🎉</div>`
+                  : `<div class="hint">${fitRingDate === today ? '达成目标圆环填满，超出会变绿' : ''}</div>`
               }
               <div style="flex:1;min-width:180px">
                 <div class="progress" style="max-width:280px">
                   <div style="width:${pct}%;background:${over ? 'var(--green)' : 'var(--accent)'}"></div>
                 </div>
-                <button class="btn small" id="fit-set-goal" style="margin-top:10px">调整今日目标</button>
+                <button class="btn small" id="fit-set-goal" style="margin-top:10px">调整目标</button>
               </div>
             `
             : `
               <div style="flex:1;min-width:180px">
-                <div class="empty-hint" style="padding:6px 0">还没设置今日运动目标。<br>设定后圆环会显示今日消耗进度。</div>
-                <button class="btn small primary" id="fit-set-goal" style="margin-top:10px">设置今日运动目标</button>
+                <div class="empty-hint" style="padding:6px 0">还没设置运动目标。<br>设定后圆环会显示每日消耗进度。</div>
+                <button class="btn small primary" id="fit-set-goal" style="margin-top:10px">设置运动目标</button>
               </div>
             `
         }
@@ -246,16 +250,24 @@ function renderFitnessStats() {
 function bindFitnessStats() {
   const btn = document.getElementById('fit-set-goal');
   if (btn) btn.addEventListener('click', openFitnessGoalModal);
+  // 点击日期卡跳转
+  document.querySelectorAll('[data-fit-day]').forEach((el) => {
+    el.addEventListener('click', () => {
+      fitRingDate = el.getAttribute('data-fit-day');
+      renderFitnessStats();
+      bindFitnessStats();
+    });
+  });
 }
 
 function openFitnessGoalModal() {
   const goal = Store.get('fitness_goal', {});
   const body = `
-    <div class="field"><label>今日运动目标（kcal）</label>
+    <div class="field"><label>运动目标（kcal/天）</label>
       <input type="number" id="fit-goal" value="${goal.calories || ''}" min="0" placeholder="如 300"></div>
-    <div class="hint">达成目标圆环填满；超出会变绿，表示完成得很棒。</div>`;
+    <div class="hint">设定后圆环会显示每日消耗进度，达成填满，超出变绿。</div>`;
   Modal.open({
-    title: '设置今日运动目标',
+    title: '设置运动目标',
     body,
     confirmText: '保存',
     onConfirm() {
@@ -268,21 +280,21 @@ function openFitnessGoalModal() {
   });
 }
 
-/* 本周 7 天打卡日历条（原统计的周概览） */
-function fitnessTodayBar() {
-  const today = Utils.today();
+/* 本周 7 天打卡日历条（可点击切换，圆环随之变化） */
+function fitnessTodayBar(today) {
   const wd = Utils.weekdayOf(today);
   const monday = Utils.addDays(today, -(wd - 1));
   const recordDates = new Set(Fitness.getRecords().map((r) => r.date));
-  let calHtml = `<div style="display:flex;gap:4px;margin-top:14px">`;
+  let calHtml = `<div style="display:flex;gap:4px;margin-top:14px;cursor:pointer">`;
   for (let i = 0; i < 7; i++) {
     const d = Utils.addDays(monday, i);
     const trained = recordDates.has(d);
+    const isSelected = d === fitRingDate;
     const isToday = d === today;
     calHtml += `
-      <div style="flex:1;text-align:center;border-radius:8px;padding:6px 0;
-        background:${trained ? 'var(--green)' : (isToday ? 'var(--border)' : 'transparent')};
-        ${trained ? 'color:#fff' : ''};font-size:12px">
+      <div data-fit-day="${d}" style="flex:1;text-align:center;border-radius:8px;padding:6px 0;
+        background:${isSelected ? 'var(--accent)' : (trained ? 'var(--green)' : (isToday ? 'var(--border)' : 'transparent'))};
+        color:${isSelected || trained ? '#fff' : 'inherit'};font-size:12px">
         ${Utils.weekName(i + 1)}<br>${d.slice(8)}
       </div>`;
   }
@@ -321,8 +333,8 @@ function renderFitnessRecords() {
         listHtml += `
           <div class="row" data-id="${r.id}">
             <div class="row-main">
-              <div class="row-title">${r.parts.join(' + ')}</div>
-              <div class="row-sub">${r.date}${r.startTime ? ' ' + r.startTime : ''} · ${r.duration}分钟 · ${r.intensity}${r.source === 'auto' ? ' · <em style="color:var(--green)">由计划自动生成</em>' : ''}${r.note ? ' · ' + r.note : ''}</div>
+              <div class="row-title">${r.exerciseName || r.parts.join(' + ')}</div>
+              <div class="row-sub">${r.date}${r.startTime ? ' ' + r.startTime : ''} · ${r.duration}分钟 · ${r.calories ? r.calories + 'kcal' : ''}${r.intensity ? ' · ' + r.intensity : ''}${r.source === 'auto' ? ' · <em style="color:var(--green)">由计划自动生成</em>' : ''}${r.note ? ' · ' + r.note : ''}</div>
             </div>
             <div class="row-actions">
               <button class="btn ghost small" data-act="edit">编辑</button>
@@ -338,6 +350,7 @@ function renderFitnessRecords() {
 
 function bindFitnessBody(view) {
   const body = document.getElementById('fitness-body');
+  if (!body) return;
   if (view === 'records') {
     // 部位筛选
     body.querySelectorAll('[data-filter]').forEach((el) => {
@@ -352,23 +365,25 @@ function bindFitnessBody(view) {
 
     // 新增打卡（顶部按钮，不用右下角 FAB）
     const addCheckin = document.getElementById('add-checkin');
-    if (addCheckin) addCheckin.addEventListener('click', () => openRecordModal(null));
+    if (addCheckin) addCheckin.addEventListener('click', () => openFitnessRecordModal(null));
 
     // 编辑/删除
     body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const id = e.target.closest('.row').getAttribute('data-id');
         const rec = Fitness.getRecords().find((r) => r.id === id);
-        if (rec) openRecordModal(rec);
+        if (rec) openFitnessRecordModal(rec);
       });
     });
     body.querySelectorAll('[data-act="del"]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         const id = e.target.closest('.row').getAttribute('data-id');
         const rec = Fitness.getRecords().find((r) => r.id === id);
-        if (rec) deleteRecord(rec);
+        if (rec) deleteFitnessRecord(rec);
       });
     });
+  } else if (view === 'trend') {
+    bindFitnessTrend();
   } else {
     // 健身月历视图
     body.querySelector('button[data-act="cal-prev"]').addEventListener('click', () => {
@@ -428,7 +443,7 @@ function addPartPrompt() {
   });
 }
 
-function deleteRecord(rec) {
+function deleteFitnessRecord(rec) {
   Modal.confirm({
     title: '删除打卡记录',
     message: `确定删除 ${rec.date} 的「${rec.parts.join(' + ')}」打卡吗？`,
@@ -439,7 +454,7 @@ function deleteRecord(rec) {
   });
 }
 
-function openRecordModal(rec) {
+function openFitnessRecordModal(rec) {
   const isEdit = !!rec;
   const parts = Fitness.getParts();
   const checked = rec ? rec.parts : [];
@@ -458,11 +473,15 @@ function openRecordModal(rec) {
       <div class="field"><label>开始时间</label><input type="time" id="rec-start" value="${rec ? rec.startTime : ''}"></div>
       <div class="field"><label>时长（分钟）</label><input type="number" id="rec-duration" value="${rec ? rec.duration : 60}" min="1"></div>
     </div>
+    <div class="field"><label>运动名称</label><input type="text" id="rec-exercise" value="${rec ? rec.exerciseName || '' : ''}" placeholder="如 卧推、跑步"></div>
     ${partsHtml}
-    <div class="field">
-      <label>强度</label>
-      <div class="radio-group">
-        ${['轻松', '适中', '力竭'].map((l) => `<span class="chip ${rec && rec.intensity === l ? 'selected' : (l === '适中' && !rec ? 'selected' : '')}" data-intensity="${l}">${l}</span>`).join('')}
+    <div class="field-row">
+      <div class="field"><label>消耗卡路里</label><input type="number" id="rec-calories" value="${rec ? rec.calories || '' : ''}" min="0" placeholder="如 300"></div>
+      <div class="field">
+        <label>强度</label>
+        <div class="radio-group">
+          ${['轻松', '适中', '力竭'].map((l) => `<span class="chip ${rec && rec.intensity === l ? 'selected' : (l === '适中' && !rec ? 'selected' : '')}" data-intensity="${l}">${l}</span>`).join('')}
+        </div>
       </div>
     </div>
     <div class="field"><label>备注</label><input type="text" id="rec-note" value="${rec ? rec.note : ''}"></div>
@@ -479,8 +498,10 @@ function openRecordModal(rec) {
       const data = {
         date,
         startTime: document.getElementById('rec-start').value || '',
+        exerciseName: document.getElementById('rec-exercise').value.trim() || '',
         parts: selParts,
         duration: +document.getElementById('rec-duration').value || 60,
+        calories: +document.getElementById('rec-calories').value || 0,
         intensity: selectedRadio('rec-intensity') || '适中',
         note: document.getElementById('rec-note').value.trim(),
       };
@@ -522,6 +543,149 @@ function selectedChips(groupId) {
 function selectedRadio(group) {
   const el = Modal.box.querySelector('[data-intensity].selected');
   return el ? el.getAttribute('data-intensity') : null;
+}
+
+/* ================= 运动趋势视图 ================= */
+let fitTrendView = 'daily'; // 'daily' | 'monthly'
+let fitTrendOffset = 0; // 0=当前，-1=上个月，1=下个月等
+
+function renderFitnessTrend() {
+  const today = Utils.today();
+  const records = Fitness.getRecords();
+  let html = '';
+
+  if (fitTrendView === 'daily') {
+    // 日视图：显示最近 14 天每天的卡路里消耗
+    const days = 14;
+    const data = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = Utils.addDays(today, -i);
+      const dayCal = records.filter((r) => r.date === d).reduce((t, r) => t + (r.calories || 0), 0);
+      data.push({ date: d, cal: dayCal });
+    }
+    const maxCal = Math.max(...data.map((d) => d.cal), 1);
+    html = renderTrendChart(data, maxCal, '最近 14 天消耗（日）');
+  } else {
+    // 月视图：按月份聚合
+    const currentMonth = new Date();
+    currentMonth.setMonth(currentMonth.getMonth() + fitTrendOffset);
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth() + 1;
+    const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+    // 该月天数
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const data = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${monthKey}-${String(d).padStart(2, '0')}`;
+      const dayCal = records.filter((r) => r.date === dateStr).reduce((t, r) => t + (r.calories || 0), 0);
+      data.push({ date: dateStr, cal: dayCal });
+    }
+    const maxCal = Math.max(...data.map((d) => d.cal), 1);
+    html = `
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between">
+          <span style="font-size:16px;font-weight:700">${year}年${month}月</span>
+          <span class="date-nav">
+            <button class="btn small" data-act="trend-prev">← 上月</button>
+            <button class="btn small" data-act="trend-today">本月</button>
+            <button class="btn small" data-act="trend-next">下月 →</button>
+          </span>
+        </div>
+      </div>`;
+    html += renderTrendChart(data, maxCal, `${year}年${month}月每日消耗`);
+  }
+
+  return `
+    <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center">
+      <span class="chip ${fitTrendView === 'daily' ? 'selected' : ''}" data-act="trend-daily">日视图</span>
+      <span class="chip ${fitTrendView === 'monthly' ? 'selected' : ''}" data-act="trend-monthly">月视图</span>
+    </div>
+    ${html}`;
+}
+
+function renderTrendChart(data, maxCal, title) {
+  if (data.length === 0) return `<div class="card"><div class="empty-hint">暂无运动数据</div></div>`;
+  const w = 700, h = 220, pad = { top: 20, right: 20, bottom: 40, left: 50 };
+  const chartW = w - pad.left - pad.right;
+  const chartH = h - pad.top - pad.bottom;
+  const stepX = chartW / Math.max(data.length - 1, 1);
+  const points = data.map((d, i) => ({
+    x: pad.left + i * stepX,
+    y: pad.top + chartH - (d.cal / maxCal) * chartH,
+    cal: d.cal,
+    date: d.date,
+  }));
+
+  // 折线路径
+  const lineD = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  // 面积填充
+  const areaD = `M${points[0].x},${pad.top + chartH} ${points.map((p) => `L${p.x},${p.y}`).join(' ')} L${points[points.length - 1].x},${pad.top + chartH} Z`;
+
+  // Y轴刻度（5等分）
+  let yTicks = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = Math.round((maxCal / 4) * i);
+    const y = pad.top + chartH - (val / maxCal) * chartH;
+    yTicks += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-dim)">${val}</text>`;
+    yTicks += `<line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3"/>`;
+  }
+
+  // X轴标签（每隔一定数量显示一个）
+  let xLabels = '';
+  const labelStep = Math.max(1, Math.floor(data.length / 8));
+  points.forEach((p, i) => {
+    if (i % labelStep === 0 || i === points.length - 1) {
+      const label = fitTrendView === 'monthly' ? String(+p.date.slice(8)) : p.date.slice(5);
+      xLabels += `<text x="${p.x}" y="${pad.top + chartH + 18}" text-anchor="${i === 0 ? 'start' : (i === points.length - 1 ? 'end' : 'middle')}" font-size="10" fill="var(--text-dim)">${label}</text>`;
+    }
+  });
+
+  // 圆点 + 数值标签
+  let dots = '';
+  points.forEach((p) => {
+    if (p.cal > 0) {
+      dots += `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="var(--green)" stroke="#fff" stroke-width="1.5"/>`;
+      const label = `${p.cal}`;
+      dots += `<text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="10" fill="var(--green)" font-weight="600">${label}</text>`;
+    }
+  });
+
+  return `
+    <div class="card">
+      <div class="card-title"><span>${title}</span></div>
+      <div style="overflow-x:auto;padding:6px 0">
+        <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="min-width:${w}px">
+          <path d="${areaD}" fill="var(--green-soft)" opacity=".4"/>
+          <path d="${lineD}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>
+          ${yTicks}
+          ${xLabels}
+          ${dots}
+        </svg>
+      </div>
+      <div class="sub" style="margin-top:6px">总消耗：${data.reduce((t, d) => t + d.cal, 0)} kcal</div>
+    </div>`;
+}
+
+function bindFitnessTrend() {
+  const body = document.getElementById('fitness-body');
+  if (!body) return;
+  // 视图切换
+  body.querySelectorAll('[data-act="trend-daily"], [data-act="trend-monthly"]').forEach((el) => {
+    el.addEventListener('click', () => {
+      fitTrendView = el.getAttribute('data-act') === 'trend-monthly' ? 'monthly' : 'daily';
+      renderFitness();
+    });
+  });
+  // 月视图翻月
+  body.querySelectorAll('[data-act="trend-prev"]').forEach((btn) => {
+    btn.addEventListener('click', () => { fitTrendOffset--; renderFitness(); });
+  });
+  body.querySelectorAll('[data-act="trend-next"]').forEach((btn) => {
+    btn.addEventListener('click', () => { fitTrendOffset++; renderFitness(); });
+  });
+  body.querySelectorAll('[data-act="trend-today"]').forEach((btn) => {
+    btn.addEventListener('click', () => { fitTrendOffset = 0; renderFitness(); });
+  });
 }
 
 /* ================= 健身月历视图 ================= */
@@ -568,11 +732,14 @@ function renderFitnessWeek() {
     const inMonth = d.slice(0, 7) === `${fitCalYear}-${String(fitCalMonth + 1).padStart(2, '0')}`;
     const isToday = d === today;
     const dayPlans = byDate[d] || [];
-    // 彩色小条：有训练计划的日子显示绿条
+    // 训练计划显示：日期+部位名称，最多2条，超出显示 +N 更多
     let bars = '';
     if (dayPlans.length) {
-      bars = `<span class="cal-bar workout" title="${dayPlans.map((p) => (p.startTime || '') + ' ' + p.parts.join('+')).join('\n')}"></span>`;
-      if (dayPlans.length > 1) bars += `<span class="cal-more">+${dayPlans.length - 1}</span>`;
+      const shown = dayPlans.slice(0, 2);
+      shown.forEach((p) => {
+        bars += `<div class="cal-bar fit-label" title="${p.startTime || ''} ${p.parts.join('+')}">${p.parts.join('+')}${p.startTime ? ' ' + p.startTime : ''}</div>`;
+      });
+      if (dayPlans.length > 2) bars += `<span class="cal-more">+${dayPlans.length - 2} 更多</span>`;
     }
     html += `
       <div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''}" data-date="${d}">
