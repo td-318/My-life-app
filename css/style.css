@@ -44,6 +44,7 @@ body {
   flex-direction: column;
   flex-shrink: 0;
   padding: 18px 12px;
+  overflow-y: auto;
 }
 .app-title {
   font-size: 18px; font-weight: 700; color: #fff;

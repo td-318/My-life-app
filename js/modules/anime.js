@@ -418,4 +418,31 @@ function renderAnimeDetail(item) {
       });
     });
   }
+
+  // 详情页底部也加 FAB
+  body.innerHTML += `<button class="fab" id="anime-add-detail">+</button>`;
+  document.getElementById('anime-add-detail').addEventListener('click', () => {
+    if (!isNew) {
+      // 先保存当前编辑的内容
+      const name = document.getElementById('an-name').value.trim();
+      if (!name) { alert('请输入作品名称'); return; }
+      const preview = document.getElementById('an-image-preview');
+      const img = preview.querySelector('img');
+      const image = img ? img.src : '';
+      const saved = {
+        name,
+        type: document.getElementById('an-type').value,
+        status: document.getElementById('an-status').value,
+        progress: +document.getElementById('an-progress').value || 0,
+        totalEpisodes: +document.getElementById('an-total').value || null,
+        rating: +document.getElementById('an-rating').value || null,
+        review: document.getElementById('an-review').value.trim(),
+        image,
+      };
+      saved.id = data.id;
+      Store.updateList('anime_items', (list) => list.map((x) => (x.id === data.id ? saved : x)));
+    }
+    animeDetailId = 'new';
+    renderAnime();
+  });
 }
