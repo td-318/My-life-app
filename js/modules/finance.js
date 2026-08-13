@@ -1,12 +1,31 @@
 /* ===== 记账模块 =====
- * - 账户 finance_accounts：{ id, name, balance }（余额独立，互不联动，无转账）
+ * - 账户 finance_accounts：{ id, name, balance, accountNumber?, password? }
  * - 分类 finance_categories：{ id, name, type('收入'|'支出') }
- * - 流水 finance_records：{ id, date, type, amount, categoryId, accountId, note, createdAt }
+ * - 流水 finance_records：{ id, date, type, amount, currency('CNY'|'USD'), categoryId, accountId, note, createdAt }
  * - 预算 finance_budgets：{ id, categoryId, monthlyLimit }
  *
  * 余额维护：新增/编辑/删除流水时，同步修正对应账户余额。
  *   income: +amount；expense: -amount
  */
+
+/** 汇率：自动从网络获取，缓存到 localStorage */
+let financeRate = 7.2; // 默认值
+
+async function loadFinanceRate() {
+  const cached = Store.get('finance_rate', null);
+  if (cached && cached.time > Date.now() - 3600000) { financeRate = cached.rate; return; } // 1小时内用缓存
+  try {
+    const resp = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const data = await resp.json();
+    if (data && data.rates && data.rates.CNY) {
+      financeRate = data.rates.CNY;
+      Store.set('finance_rate', { rate: financeRate, time: Date.now() });
+    }
+  } catch (e) {
+    if (cached) financeRate = cached.rate;
+    // 无网络时用缓存或默认值
+  }
+}
 
 const Finance = {
   getAccounts() { return Store.get('finance_accounts', []); },
@@ -31,17 +50,23 @@ const Finance = {
     );
   },
 
-  /** 本月某账户/分类的统计。 */
+  /** 换算为人民币 */
+  toCNY(amount, currency) {
+    return currency === 'USD' ? amount * financeRate : amount;
+  },
+
+  /** 本月某账户/分类的统计（按人民币统一计算） */
   getMonthly(dateStr) {
     const month = dateStr.slice(0, 7);
     const recs = this.getRecords().filter((r) => r.date.slice(0, 7) === month);
     let income = 0, expense = 0;
-    const byCat = {}; // categoryId -> 支出额
+    const byCat = {}; // categoryId -> 支出额(CNY)
     recs.forEach((r) => {
-      if (r.type === '收入') income += +r.amount;
+      const cny = this.toCNY(+r.amount, r.currency || 'CNY');
+      if (r.type === '收入') income += cny;
       else {
-        expense += +r.amount;
-        byCat[r.categoryId] = (byCat[r.categoryId] || 0) + +r.amount;
+        expense += cny;
+        byCat[r.categoryId] = (byCat[r.categoryId] || 0) + cny;
       }
     });
     return { month, income, expense, balance: income - expense, byCat };
@@ -56,18 +81,20 @@ const Finance = {
 };
 
 function renderFinance() {
-  const main = document.getElementById('main');
-  main.innerHTML = `
+  loadFinanceRate().then(() => {
+    const main = document.getElementById('main');
+    main.innerHTML = `
     <div class="page-head">
       <div class="page-title">记账</div>
       <div>
-        <button class="btn small" id="fin-settings">设置</button>
+        <button class="btn small" id="fin-settings" style="font-size:15px;padding:8px 16px">设置</button>
       </div>
     </div>
     <div id="finance-body"></div>
   `;
   main.querySelector('#fin-settings').addEventListener('click', openFinanceSettings);
   renderFinanceBody();
+  });
 }
 
 function renderFinanceBody() {
@@ -85,8 +112,8 @@ function renderFinanceBody() {
     accounts.forEach((a) => {
       accountsHtml += `
         <div class="card account-card" data-accid="${a.id}">
-          <div class="card-title" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</div>
-          <div style="font-size:13px;color:var(--text-dim);margin-top:4px">余额可见详情</div>
+          <div class="card-title" style="font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:2px">点击查看详情</div>
         </div>`;
     });
   }
@@ -128,7 +155,7 @@ function renderFinanceBody() {
       const color = colors[idx % colors.length];
       pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
     });
-    statHtml += `<div style="display:flex;align-items:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
+    statHtml += `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
     statHtml += `<svg width="240" height="240" viewBox="0 0 240 240">${pieSlices}</svg>`;
     // 图例
     statHtml += `<div style="flex:1;min-width:140px">`;
@@ -339,7 +366,7 @@ function renderAccountDetail(acc) {
       <div style="display:grid;gap:12px;grid-template-columns:1fr 1fr">
         <div><div style="font-size:12px;color:var(--text-dim)">余额</div><div style="font-size:22px;font-weight:700">¥${acc.balance.toFixed(2)}</div></div>
         <div><div style="font-size:12px;color:var(--text-dim)">账号</div><div style="font-size:16px;font-weight:600">${acc.accountNumber || '未设置'}</div></div>
-        <div><div style="font-size:12px;color:var(--text-dim)">密码</div><div style="font-size:16px;font-weight:600">${acc.password ? '••••••' : '未设置'}</div></div>
+        <div><div style="font-size:12px;color:var(--text-dim)">密码</div><div style="font-size:16px;font-weight:600" class="acc-pwd" data-pwd="${acc.password || ''}">${acc.password ? '••••••' : '未设置'}</div></div>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px">
         <button class="btn small" id="acc-edit">编辑</button>
