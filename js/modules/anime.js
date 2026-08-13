@@ -168,7 +168,7 @@ function renderAnimeCards() {
   });
 } // end renderAnimeCards
 
-/* 确保 FAB 存在 */
+/* 确保 FAB 存在（挂在 #app 下，不受 main.innerHTML 影响） */
 function ensureAnimeFab() {
   let fab = document.getElementById('anime-add');
   if (!fab) {
@@ -176,7 +176,7 @@ function ensureAnimeFab() {
     fab.className = 'fab';
     fab.id = 'anime-add';
     fab.textContent = '+';
-    document.getElementById('main').appendChild(fab);
+    document.getElementById('app').appendChild(fab);
   }
   fab.onclick = () => {
     animeDetailId = 'new';
