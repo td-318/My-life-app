@@ -34,6 +34,8 @@
 - 阶段 23：用户拍板**全站去冷灰/蓝灰换暖**（「所有灰色换别的」+「石板蓝也要换」）。accent 石板蓝 #6b7984→暖棕 #8c7448（accent-hover→深暖棕 #6e5a38）、accent-soft 天青 #d3e4eb→浅暖米 #ece1cb、text-dim/sidebar-dim 灰蓝 #8795a0→暖灰棕 #9a8c78、bg/cal-cell 雾白 #f3f7f8→暖米白 #f7f3e9、paper-focus-border→#8c7448、nav-hover→暖棕调、阴影 rgba(20,28,50,·)/遮罩 rgba(15,20,35,·) 全换暖棕调；theme.js 苹果白圆点 #8c7448；apple-dark/notion 不动；主题显示名由「苹果白 · 备忘录」更名「暖米色」
 - 阶段 24：苹果黑主题配色微调（**仅 apple-dark，浅色/Notion 不动**）。暗色 `--green` #30d158→**#34d399**、`--green-soft`→rgba(52,211,153,.16)（健身日期温和绿，蓝 --accent 不动）；`.money-in`/`.money-out`/`.money-total` 暗色白字（finance.js 顶部总额内联 `color:var(--red)` 改 `.money-total` class，浅色仍红）；`.cal-exp` 暗色蓝底蓝字小徽章（同健身记录✅）；`.rank-top3` 暗色底 `--amber-soft`→`var(--panel)` 保琥珀边框；`.mood-split .cal-cell.today` 暗色边框 `--accent`→`--amber`。以上暗色覆盖集中在 style.css 末尾「阶段 24」块
 
+- 阶段 25：notion 主题更名「苹果白」（theme.js label，PRD 主题名同步）；notion 健身 7 天打卡条已训练日文字改白——新增 `--fit-trained-text`（`:root` 沿用 var(--text)、notion 覆盖 #ffffff，fitness.js 周条三元用该变量）；**追番 FAB 泄漏修复**：`ensureAnimeFab()` 从 renderAnimeCards 上移到 `renderAnime()` 顶部，`Router.go` 切非追番模块时移除 `#anime-add`（原挂 `#app` 从不移除，跨模块残留遮挡记账/日程 FAB 并出现在首页/健身/心情右下角）；取消「强制清理排球少年」（renderAnimeRank 里 filter+Store.set+notes 清理删除）
+
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
 - `schedule_weekly`：周课表 `{weekday 1-7, startTime, endTime, title, note}`

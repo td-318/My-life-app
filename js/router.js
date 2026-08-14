@@ -35,6 +35,11 @@ const Router = {
       return;
     }
     this.current = name;
+    // 追番 FAB 只属于追番模块：切到其它模块时移除，避免残留在 #app 遮挡记账/日程的 FAB 或出现在无关页面右下角
+    if (name !== 'anime') {
+      const animeFab = document.getElementById('anime-add');
+      if (animeFab) animeFab.remove();
+    }
     // 更新导航高亮
     document.querySelectorAll('.nav-item').forEach((el) => {
       el.classList.toggle('active', el.getAttribute('data-module') === name);

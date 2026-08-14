@@ -401,6 +401,14 @@ my-life-app/
 - [x] 心情日历「今日边框蓝 → 黄」：暗色 `.mood-split .cal-cell.today` 边框 `var(--accent)` → `var(--amber)`（今日圈/选中本就黄，不动）
 - **验收**：dark-fix-test 18/18 全过（含暖米色未污染复检）+ theme/morandi/mood/fin/fit 回归全绿
 
+### 阶段 25（微调）：Notion 更名苹果白 + 周条白字 + 追番 FAB 泄漏修复 + 取消排球清理
+用户一条消息 + 四条追加，共 8 项需求；其中 5 项（记账 + / 日程 + / 健身 + / 首页 + / 心情 +）为同一根因（追番 FAB 跨模块残留）：
+- [x] **Notion 健身周条白字**：7 天打卡条已训练日文字新增语义变量 `--fit-trained-text`（`:root` 沿用 `var(--text)`，notion 覆盖 `#ffffff`），fitness.js 周条三元 `var(--text)` → `var(--fit-trained-text)`
+- [x] **Notion 更名「苹果白」**：theme.js `label: 'Notion · 笔记'` → `'苹果白'`（+注释），PRD 主题名列表同步
+- [x] **追番 FAB 泄漏修复**（修记账 + 不响应 / 日程 + 不响应，删健身/首页/心情的冗余 +）：`ensureAnimeFab()` 上移到 `renderAnime()` 顶部，`Router.go` 切到非追番模块时移除 `#anime-add`（原挂 `#app` 且从不移除，遮挡记账/日程 FAB 并残留到无关页面右下角）
+- [x] **取消「强制清理排球少年」**：`renderAnimeRank` 里 filter + `Store.set` + ranking.notes 清理三处删除（保留按 name 去重与失效排名清理）
+- **验收**：stage25-test 全过 + theme/morandi/mood/fin/fit 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

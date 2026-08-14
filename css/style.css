@@ -17,6 +17,7 @@
   --amber-text: #8f7d57;  /* 压在暖沙浅底上的深字 */
   --purple: #c9b28a;      /* 暖米灰（饼图分类色） */
   --on-accent: #ffffff;   /* 压在彩色底上的白字/描边 */
+  --fit-trained-text: var(--text);  /* 健身周条已训练日文字（浅/暗沿用正文色，notion 覆盖白） */
   --field-bg: #ffffff;    /* 输入框背景 */
   --chip-bg: #ffffff;     /* 标签 chip 背景 */
   --modal-mask: rgba(40, 30, 18, 0.45);
@@ -109,6 +110,7 @@
   --amber-text: #c07a16;
   --purple: #9b51e0;
   --on-accent: #ffffff;
+  --fit-trained-text: #ffffff;  /* 健身周条已训练日白字（深绿底上白字，阶段 25） */
   --field-bg: #ffffff;
   --chip-bg: #f1f1ef;
   --modal-mask: rgba(15, 15, 15, 0.4);

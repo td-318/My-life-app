@@ -44,6 +44,8 @@ let animeView = 'list'; // 'list' | 'rank'
 
 function renderAnime() {
   if (Router.current !== 'anime') return;
+  // FAB 始终在追番模块内显示（挂 #app；离开模块时由 Router.go 移除）
+  ensureAnimeFab();
   // 确保默认不按状态筛选
   if (!animeFilter) animeFilter = '';
   // 如果正在查看详情，渲染详情页
@@ -157,8 +159,6 @@ function renderAnimeCards() {
     html += `</div>`;
   }
   body.innerHTML = html;
-  // FAB 始终显示在右下角（main 的子元素）
-  ensureAnimeFab();
 
   // 点击作品卡片 → 详情页
   body.querySelectorAll('.anime-card').forEach((card) => {
@@ -191,10 +191,7 @@ function ensureAnimeFab() {
 function renderAnimeRank() {
   const main = document.getElementById('main');
   const ranking = Store.get('anime_ranking', { rank: [], notes: {} });
-  // 强制清理所有排球少年相关数据
-  const allItems = Anime.getItems().filter((x) => x.name !== '排球少年');
-  Store.set('anime_items', allItems);
-  Object.keys(ranking.notes).forEach((id) => { if (ranking.notes[id] && ranking.notes[id].includes('排球少年')) delete ranking.notes[id]; });
+  const allItems = Anime.getItems();
   // 去重（按 name 去重，同名作品只显示一次）
   const seenNames = new Set();
   const uniqueItems = allItems.filter((x) => { const dup = seenNames.has(x.name); seenNames.add(x.name); return !dup; });
