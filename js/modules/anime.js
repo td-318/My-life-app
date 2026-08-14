@@ -144,7 +144,10 @@ function renderAnimeCards() {
         ? `<span style="font-size:11px;color:var(--text);background:var(--green);padding:2px 7px;border-radius:999px">有更新可看</span>`
         : '';
       let stars = '';
-      if (i.rating) stars = `<span class="stars">${'★'.repeat(i.rating)}${'☆'.repeat(10 - i.rating)}</span> <span style="font-size:12px;color:var(--text-dim)">${i.rating}分</span>`;
+      if (i.rating) {
+        const r = Math.min(10, Math.max(1, Math.round(Number(i.rating) || 0)));
+        stars = `<span class="stars">${'★'.repeat(r)}${'☆'.repeat(10 - r)}</span> <span style="font-size:12px;color:var(--text-dim)">${r}分</span>`;
+      }
       const thumb = i.image ? `<img src="${i.image}" class="anime-thumb" alt="">` : '';
       html += `
         <div class="card anime-card" data-id="${i.id}">
@@ -183,6 +186,9 @@ function ensureAnimeFab() {
   fab.onclick = () => {
     animeDetailId = 'new';
     animeFilter = '';
+    animeTypeFilter = '全部';
+    animeRatingFilter = '全部';
+    animeSearch = '';
     renderAnime();
   };
 }
@@ -439,6 +445,11 @@ function renderAnimeDetail(item) {
   document.getElementById('an-save').addEventListener('click', () => {
     const name = document.getElementById('an-name').value.trim();
     if (!name) { alert('请输入作品名称'); return; }
+    const ratingVal = +document.getElementById('an-rating').value || null;
+    if (ratingVal !== null && (ratingVal < 1 || ratingVal > 10)) {
+      alert('评分范围是 1-10');
+      return;
+    }
     const preview = document.getElementById('an-image-preview');
     const img = preview.querySelector('img');
     const image = img ? img.src : '';
@@ -448,7 +459,7 @@ function renderAnimeDetail(item) {
       status: document.getElementById('an-status').value,
       progress: +document.getElementById('an-progress').value || 0,
       totalEpisodes: +document.getElementById('an-total').value || null,
-      rating: +document.getElementById('an-rating').value || null,
+      rating: ratingVal,
       review: document.getElementById('an-review').value.trim(),
       image,
     };

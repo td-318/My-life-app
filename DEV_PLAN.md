@@ -409,6 +409,13 @@ my-life-app/
 - [x] **取消「强制清理排球少年」**：`renderAnimeRank` 里 filter + `Store.set` + ranking.notes 清理三处删除（保留按 name 去重与失效排名清理）
 - **验收**：stage25-test 全过 + theme/morandi/mood/fin/fit 回归全绿
 
+### 阶段 26（修复）：追番新增「已看完」作品不显示卡片 —— 评分越界导致星级渲染崩溃
+用户报告新增番剧时状态选「已看完」不显示任何卡片。根因**不是状态**而是评分：卡片星级 `'★'.repeat(i.rating)`+`'☆'.repeat(10-i.rating)`，评分输入框 `type="number" max="10"` 但保存直接读 `.value` 不校验，用户填 >10（如按 100 分制填「85」）时 `'☆'.repeat(负数)` 抛 `RangeError`，发生在 renderAnimeCards 的 forEach、早于 `body.innerHTML` 赋值 → `#anime-body` 空、0 卡片、界面无提示（报错只在 console）。「已看完」作品最常打分故误归因于状态。
+- [x] **保存校验评分 1-10**：`renderAnimeDetail` 保存处理器取 `ratingVal`，越界 `alert('评分范围是 1-10')` 拦截；`saved.rating` 复用已校验值
+- [x] **渲染星级钳制**：`renderAnimeCards` 里 `const r = Math.min(10, Math.max(1, Math.round(Number(i.rating)||0)))`，星级与「r分」都用 r，防历史脏数据再崩溃
+- [x] **FAB 重置全部筛选**：`ensureAnimeFab` onclick 新增前清空 `animeFilter`/`animeTypeFilter`/`animeRatingFilter`/`animeSearch`（原只重置状态，类型/评分/搜索残留会隐藏新项）
+- **验收**：stage26-test 全过 + stage25-test / theme-test 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）
