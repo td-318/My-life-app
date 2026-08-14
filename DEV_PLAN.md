@@ -389,6 +389,7 @@ my-life-app/
 - [x] `--bg`/`--cal-cell-bg` 雾白 #f3f7f8 → 暖米白 #f7f3e9；`--nav-hover-bg` → 暖棕调 rgba(140,116,72,.14)
 - [x] 冷影/遮罩换暖：`--shadow`/`--shadow-lift`/`--mood-card-shadow` rgba(20,28,50,·)→rgba(62,48,30,·)；`--modal-mask`→rgba(40,30,18,.45)
 - [x] theme.js 苹果白圆点 #6b7984 → #8c7448；finance 饼图 `var(--accent)` 自动跟随暖棕
+- [x] 主题显示名由「苹果白 · 备忘录」更名「暖米色」（theme.js label + PRD 主题名列表）
 - **验收**：theme-morandi-test 断言更新后全过 + theme/mood/fin/fit 回归全绿
 
 ---
