@@ -300,7 +300,7 @@ function fitnessTodayBar(today) {
     calHtml += `
       <div data-fit-day="${d}" style="flex:1;text-align:center;border-radius:8px;padding:6px 0;
         background:${isSelected ? 'var(--accent)' : (trained ? 'var(--green)' : (isToday ? 'var(--border)' : 'transparent'))};
-        color:${isSelected || trained ? 'var(--on-accent)' : 'inherit'};font-size:12px">
+        color:${isSelected ? 'var(--on-accent)' : (trained ? 'var(--text)' : 'inherit')};font-size:12px">
         ${Utils.weekName(i + 1)}<br>${d.slice(8)}
       </div>`;
   }

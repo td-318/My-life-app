@@ -375,6 +375,13 @@ my-life-app/
 - [x] theme.js 苹果白圆点 #4f6ef7 → #6b7984；finance.js 饼图 4 个裸 hex 换为莫兰迪低饱和分类色 #c9a36b/#7fa39c/#8fa67e/#b98c8c
 - **验收**：见阶段 21 测试（theme-morandi-test 色值断言 + mood/fin/fit 回归）
 
+### 阶段 22（微调）：苹果白全站去绿 → 暖米色系
+用户看过实际效果后反馈「不要绿色的，改成暖米色的」。已确认：全站所有绿色调都换（含侧栏/描边的淡鼠尾草），状态色用中暖米 #C4A97C（比深沙琥珀浅、保持区分）：
+- [x] `--green` 橄榄 #868e76 → **中暖米 #c4a97c**；`--green-soft` → 浅暖米 #f0e8d5；`--border`/`--mood-card-border`/`--paper-border` 淡鼠尾草 → 暖米 #e5dcc6；`--sidebar-bg` → 暖米 #eae2d0；`--accent-hover` 深橄榄 → 暖棕 #8c7448；`--purple` 灰绿 → 暖米灰 #c9b28a；发丝线/侧栏线改暖棕调 rgba(140,116,72,·)
+- [x] 暖米底上的白字改深字：anime「有更新可看」徽章 `var(--on-accent)`→`var(--text)`；fitness 训练月历已训日格文字 `isSelected?on-accent:trained?text:inherit`
+- [x] finance 饼图分类色去绿：#8fa67e→#b89f73、#7fa39c→#a98f77
+- **验收**：theme-morandi-test 断言更新后全过 + mood/fin/fit/theme 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

@@ -2,41 +2,41 @@
 :root {
   --bg: #f3f7f8;          /* 雾白（保持白色底色系） */
   --panel: #ffffff;       /* 卡片白（保持白色底色） */
-  --border: #d3d6c5;      /* 淡鼠尾草描边 */
+  --border: #e5dcc6;      /* 暖米描边 */
   --text: #1d1d1f;        /* 正文=柔和黑（黑白主体） */
   --text-dim: #8795a0;    /* 灰蓝次级文字 */
   --accent: #6b7984;      /* 石板蓝强调 */
-  --accent-hover: #5d624c;
+  --accent-hover: #8c7448; /* 暖棕 */
   --accent-soft: #d3e4eb; /* 天青浅底 */
-  --green: #868e76;       /* 橄榄（打卡/成功） */
-  --green-soft: #d3d6c5;
+  --green: #c4a97c;       /* 中暖米（打卡/成功/训练，阶段 22 去绿） */
+  --green-soft: #f0e8d5;  /* 浅暖米 */
   --red: #a57e7c;         /* 灰玫瑰深版（警示红） */
   --red-soft: #ddd1cf;    /* 灰粉浅底 */
   --amber: #8f7d57;       /* 暖沙深版（星级/色条/今日圈） */
   --amber-soft: #e1dbcb;  /* 暖沙浅底（选中底色） */
   --amber-text: #8f7d57;  /* 压在暖沙浅底上的深字 */
-  --purple: #9ca089;      /* 灰绿（饼图分类色） */
+  --purple: #c9b28a;      /* 暖米灰（饼图分类色） */
   --on-accent: #ffffff;   /* 压在彩色底上的白字/描边 */
   --field-bg: #ffffff;    /* 输入框背景 */
   --chip-bg: #ffffff;     /* 标签 chip 背景 */
   --modal-mask: rgba(15, 20, 35, 0.45);
-  --hairline: rgba(93, 98, 76, 0.10);  /* 橄榄调发丝线（无边框卡片的 1px 描边） */
+  --hairline: rgba(140, 116, 72, 0.10); /* 暖棕调发丝线（无边框卡片的 1px 描边） */
   --hover-shadow: rgba(0, 0, 0, 0.06);
   /* 侧栏 */
-  --sidebar-bg: #d3d6c5;  /* 淡鼠尾草侧栏 */
+  --sidebar-bg: #eae2d0;  /* 暖米侧栏 */
   --sidebar-text: #1d1d1f;
   --sidebar-dim: #8795a0;
-  --sidebar-line: rgba(93, 98, 76, 0.14);
+  --sidebar-line: rgba(140, 116, 72, 0.14);
   --nav-hover-bg: rgba(107, 121, 132, 0.12);
   --nav-active-bg: var(--accent);
   --nav-active-text: #ffffff;
   /* 备忘录纸感（心情模块） */
   --mood-card-bg: #ffffff;
-  --mood-card-border: #d3d6c5;
+  --mood-card-border: #e5dcc6;
   --mood-card-shadow: 0 1px 2px rgba(20, 28, 50, 0.05);
   --cal-cell-bg: #f3f7f8;
   --paper-bg: #e1dbcb;    /* 暖沙纸面 */
-  --paper-border: #d3d6c5;
+  --paper-border: #e5dcc6;
   --paper-focus-bg: #ffffff;
   --paper-focus-border: #8795a0;
   /* 尺寸与质感 */
