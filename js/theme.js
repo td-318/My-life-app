@@ -15,21 +15,66 @@ const THEMES = [
   { key: 'notion', label: '苹果白', dot: '#2383e2' },
 ];
 
-/* 可自定义的 6 个核心颜色变量（编辑器逐行展示） */
-const THEME_EDITABLE = [
-  { key: '--bg', label: '背景色' },
-  { key: '--panel', label: '卡片色' },
-  { key: '--border', label: '描边色' },
-  { key: '--text', label: '正文字色' },
-  { key: '--text-dim', label: '次级文字' },
-  { key: '--accent', label: '强调色' },
+/* 可自定义的主色（编辑器按组分列展示；22 项，均为三底色主题中 hex 的「主色」） */
+const THEME_EDITABLE_GROUPS = [
+  {
+    title: '基础与卡片',
+    fields: [
+      { key: '--bg', label: '页面背景' },
+      { key: '--panel', label: '卡片底色' },
+      { key: '--border', label: '描边' },
+      { key: '--text', label: '正文字' },
+      { key: '--text-dim', label: '次级文字' },
+      { key: '--field-bg', label: '输入框底' },
+      { key: '--chip-bg', label: '标签底' },
+    ],
+  },
+  {
+    title: '强调色',
+    fields: [{ key: '--accent', label: '强调色' }],
+  },
+  {
+    title: '语义色',
+    fields: [
+      { key: '--green', label: '成功·训练' },
+      { key: '--red', label: '警示·超支' },
+      { key: '--amber', label: '星级·今日圈' },
+      { key: '--purple', label: '分类·心情' },
+    ],
+  },
+  {
+    title: '侧栏',
+    fields: [
+      { key: '--sidebar-bg', label: '侧栏底色' },
+      { key: '--sidebar-text', label: '侧栏文字' },
+      { key: '--sidebar-dim', label: '侧栏次级文字' },
+    ],
+  },
+  {
+    title: '心情纸面与日历',
+    fields: [
+      { key: '--paper-bg', label: '纸面底' },
+      { key: '--paper-border', label: '纸面描边' },
+      { key: '--paper-focus-bg', label: '聚焦底' },
+      { key: '--paper-focus-border', label: '聚焦描边' },
+      { key: '--mood-card-bg', label: '心情卡底' },
+      { key: '--mood-card-border', label: '心情卡描边' },
+      { key: '--cal-cell-bg', label: '日历格底' },
+    ],
+  },
 ];
 
-/* 自定义主题可能写入的全部内联变量（用于清除覆盖时精确移除） */
-const THEME_CUSTOM_VARS = [
-  '--bg', '--panel', '--border', '--text', '--text-dim',
-  '--accent', '--accent-hover', '--accent-soft', '--on-accent', '--nav-active-text',
+/* 编辑器可编辑主色的扁平 key 列表（供取初值/读值） */
+const THEME_EDITABLE_KEYS = THEME_EDITABLE_GROUPS.reduce((acc, g) => acc.concat(g.fields.map((f) => f.key)), []);
+
+/* 派生色 key（保存时由 computeColors 生成，与主色一起写入 colors） */
+const THEME_DERIVED_KEYS = [
+  '--accent-hover', '--accent-soft', '--on-accent', '--nav-active-text',
+  '--green-soft', '--red-soft', '--amber-soft', '--amber-text',
 ];
+
+/* 自定义主题可能写入的全部内联变量（主色 + 派生色；用于清除覆盖时精确移除） */
+const THEME_CUSTOM_VARS = THEME_EDITABLE_KEYS.concat(THEME_DERIVED_KEYS);
 
 const Theme = {
   key: 'apple-light',
@@ -97,28 +142,27 @@ const Theme = {
     Object.keys(colors).forEach((k) => document.documentElement.style.setProperty(k, colors[k]));
   },
 
-  /** 由 base + 6 个核心色算出完整 colors 对象（含派生色）。 */
-  computeColors(base, six) {
-    const accent = six['--accent'];
-    const colors = {
-      '--bg': six['--bg'],
-      '--panel': six['--panel'],
-      '--border': six['--border'],
-      '--text': six['--text'],
-      '--text-dim': six['--text-dim'],
-      '--accent': accent,
+  /** 由 base + 主色对象（22 键）算出完整 colors 对象（主色 + 8 个派生色）。 */
+  computeColors(base, edited) {
+    const accent = edited['--accent'];
+    const soft = (hex) => 'rgba(' + this.hexToRgb(hex).join(',') + ',0.14)';
+    const colors = Object.assign({}, edited, {
       '--accent-hover': this.darken(accent, 0.82),
-      '--accent-soft': 'rgba(' + this.hexToRgb(accent).join(',') + ',0.14)',
+      '--accent-soft': soft(accent),
       '--on-accent': this.contrastOn(accent),
-    };
+      '--green-soft': soft(edited['--green']),
+      '--red-soft': soft(edited['--red']),
+      '--amber-soft': soft(edited['--amber']),
+      '--amber-text': edited['--amber'],
+    });
     // apple-light / apple-dark 的导航激活底色 = var(--accent)，文字需跟随；notion 是浅灰底不跟 accent，不覆盖。
     if (base !== 'notion') colors['--nav-active-text'] = colors['--on-accent'];
     return colors;
   },
 
   /** 实时预览：只改 data-theme + 内联覆盖，不改 Theme.key、不写 localStorage。 */
-  previewCustom(base, six) {
-    const colors = this.computeColors(base, six);
+  previewCustom(base, edited) {
+    const colors = this.computeColors(base, edited);
     document.documentElement.setAttribute('data-theme', base);
     this.clearCustomOverrides();
     this.applyOverrides(colors);
@@ -187,12 +231,12 @@ const Theme = {
     if (this.key === 'custom' && custom) base = custom.base;
     else if (THEMES.some((t) => t.key === this.key)) base = this.key;
 
-    // 初始六色：优先取已存自定义色；否则读当前主题的计算值
+    // 初始主色：优先取已存自定义色；否则读当前主题的计算值
     const initial = {};
-    THEME_EDITABLE.forEach((e) => {
-      const saved = custom && custom.colors && custom.colors[e.key];
-      const computed = getComputedStyle(document.documentElement).getPropertyValue(e.key);
-      initial[e.key] = this.toHex(saved || computed);
+    THEME_EDITABLE_KEYS.forEach((key) => {
+      const saved = custom && custom.colors && custom.colors[key];
+      const computed = getComputedStyle(document.documentElement).getPropertyValue(key);
+      initial[key] = this.toHex(saved || computed);
     });
 
     const prevKey = this.key;
@@ -208,13 +252,15 @@ const Theme = {
               <span class="theme-dot" style="background:${t.dot}"></span>${t.label}
             </button>`).join('')}
         </div>
-        <div class="theme-editor-label">核心颜色</div>
-        ${THEME_EDITABLE.map((e) => `
-          <div class="theme-editor-row" data-var="${e.key}">
-            <label>${e.label}</label>
-            <input type="color" class="theme-color-input" data-var="${e.key}" value="${initial[e.key]}">
-            <input type="text" class="theme-hex-input" data-var="${e.key}" value="${initial[e.key]}">
-          </div>`).join('')}
+        ${THEME_EDITABLE_GROUPS.map((g) => `
+          <div class="theme-editor-group-title">${g.title}</div>
+          ${g.fields.map((e) => `
+            <div class="theme-editor-row" data-var="${e.key}">
+              <label>${e.label}</label>
+              <input type="color" class="theme-color-input" data-var="${e.key}" value="${initial[e.key]}">
+              <input type="text" class="theme-hex-input" data-var="${e.key}" value="${initial[e.key]}">
+            </div>`).join('')}
+        `).join('')}
         <button type="button" class="btn ghost theme-reset" id="theme-reset">恢复默认</button>
       </div>`;
 
@@ -223,14 +269,14 @@ const Theme = {
       body,
       confirmText: '保存',
       onConfirm() {
-        const six = readSix();
-        for (const k in six) {
-          if (!/^#[0-9a-fA-F]{6}$/.test(six[k])) {
+        const edited = readEdited();
+        for (const k in edited) {
+          if (!/^#[0-9a-fA-F]{6}$/.test(edited[k])) {
             alert('请填写合法的 #RRGGBB 颜色');
             return false;
           }
         }
-        const colors = self.computeColors(curBase, six);
+        const colors = self.computeColors(curBase, edited);
         try { Store.set('app_custom_theme', { base: curBase, colors }); } catch (e) {}
         self.apply('custom');
         return true;
@@ -242,13 +288,13 @@ const Theme = {
 
     const box = Modal.box;
 
-    const readSix = () => {
-      const six = {};
+    const readEdited = () => {
+      const edited = {};
       box.querySelectorAll('.theme-editor-row').forEach((row) => {
         const v = row.getAttribute('data-var');
-        six[v] = row.querySelector('.theme-color-input').value;
+        edited[v] = row.querySelector('.theme-color-input').value;
       });
-      return six;
+      return edited;
     };
 
     // 底色 chip 切换
@@ -256,7 +302,7 @@ const Theme = {
       chip.onclick = () => {
         curBase = chip.getAttribute('data-base');
         box.querySelectorAll('.theme-base-chip').forEach((c) => c.classList.toggle('on', c === chip));
-        self.previewCustom(curBase, readSix());
+        self.previewCustom(curBase, readEdited());
       };
     });
 
@@ -264,7 +310,7 @@ const Theme = {
     box.querySelectorAll('.theme-color-input').forEach((inp) => {
       inp.addEventListener('input', () => {
         inp.closest('.theme-editor-row').querySelector('.theme-hex-input').value = inp.value;
-        self.previewCustom(curBase, readSix());
+        self.previewCustom(curBase, readEdited());
       });
     });
 
@@ -274,7 +320,7 @@ const Theme = {
         const val = inp.value.trim();
         if (/^#[0-9a-fA-F]{6}$/.test(val)) {
           inp.closest('.theme-editor-row').querySelector('.theme-color-input').value = val;
-          self.previewCustom(curBase, readSix());
+          self.previewCustom(curBase, readEdited());
         }
       });
     });

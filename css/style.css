@@ -638,6 +638,7 @@ body {
 .theme-dot-rainbow { background: conic-gradient(#ff6b6b, #ffd93d, #6bcb77, #4d96ff, #9b5de5, #ff6b6b); }
 .theme-editor { display: flex; flex-direction: column; gap: 10px; }
 .theme-editor-label { font-size: 12px; color: var(--text-dim); }
+.theme-editor-group-title { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 4px; }
 .theme-editor-base { display: flex; gap: 8px; flex-wrap: wrap; }
 .theme-base-chip {
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px;
@@ -664,8 +665,8 @@ body {
 /* ===== Notion 质感覆写（按钮改浅灰底黑字） ===== */
 :root[data-theme='notion'] .btn { background: #efefed; border: none; color: #37352f; }
 :root[data-theme='notion'] .btn:hover { background: #e3e2de; color: #37352f; }
-:root[data-theme='notion'] .btn.primary { background: #2383e2; color: #ffffff; }
-:root[data-theme='notion'] .btn.primary:hover { background: #1a73c8; color: #ffffff; }
+:root[data-theme='notion'] .btn.primary { background: var(--accent); color: var(--on-accent); }
+:root[data-theme='notion'] .btn.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 :root[data-theme='notion'] .btn.ghost { background: transparent; }
 :root[data-theme='notion'] .btn.ghost:hover { color: var(--accent); }
 :root[data-theme='notion'] .btn.danger { color: var(--red); background: transparent; border: none; }

@@ -444,6 +444,14 @@ my-life-app/
 - [x] **style.css**：新增 `.theme-sep`/`.theme-dot-rainbow`/编辑器行与底色 chip 样式（阶段 30 块）
 - **验收**：stage30-test 全过（持久化+无闪白 / 编辑器保存 / 取消还原 / 恢复默认 / base=notion 不覆盖 nav）+ theme-test 回归全绿
 
+### 阶段 31（功能）：扩展自定义主题编辑器 —— 侧栏、语义色、心情纸面等全面可自定义
+用户反馈「侧栏也要可以改颜色，几乎每个卡片都要有很高的自由度」。把可编辑主色从 6 个扩展到 22 个（分组），软色/对比色统一派生。
+- [x] **可编辑主色 22 个**（`THEME_EDITABLE_GROUPS` 5 组，均为三底色主题中 hex）：基础与卡片 7（bg/panel/border/text/text-dim/field-bg/chip-bg）、强调色 1（accent）、语义色 4（green/red/amber/purple）、侧栏 3（sidebar-bg/text/dim）、心情纸面与日历 7（paper-bg/border/focus-bg/focus-border、mood-card-bg/border、cal-cell-bg）
+- [x] **派生色 8 个**（`computeColors` 保存时一次算好）：accent-hover ×0.82、accent-soft/green-soft/red-soft/amber-soft = rgba(主色,0.14)、on-accent 对比、nav-active-text 仅 base≠notion、amber-text=amber
+- [x] **不改**：nav-active-bg（light/dark=var(--accent) 自动跟随；notion 浅灰保持）、fit-trained-text、sidebar-line/nav-hover-bg/hairline/modal-mask（rgba 保持 base）、各 shadow、radius 尺寸
+- [x] **notion 主按钮硬编码修正**：`.btn.primary` 的 #2383e2/#ffffff/#1a73c8 → var(--accent)/var(--on-accent)/var(--accent-hover)（默认 notion 无视觉变化，改后自定义强调色在 notion 底也作用于主按钮）
+- **验收**：stage31-test 全过（5 组 22 行 / 侧栏与语义色落库 / 派生断言 / notion 无 nav + 主按钮跟随 accent）+ stage30-test（更新 6→22 行）/ theme-test 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）
