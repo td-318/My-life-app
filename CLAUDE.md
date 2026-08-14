@@ -37,6 +37,7 @@
 - 阶段 25：notion 主题更名「苹果白」（theme.js label，PRD 主题名同步）；notion 健身 7 天打卡条已训练日文字改白——新增 `--fit-trained-text`（`:root` 沿用 var(--text)、notion 覆盖 #ffffff，fitness.js 周条三元用该变量）；**追番 FAB 泄漏修复**：`ensureAnimeFab()` 从 renderAnimeCards 上移到 `renderAnime()` 顶部，`Router.go` 切非追番模块时移除 `#anime-add`（原挂 `#app` 从不移除，跨模块残留遮挡记账/日程 FAB 并出现在首页/健身/心情右下角）；取消「强制清理排球少年」（renderAnimeRank 里 filter+Store.set+notes 清理删除）
 - 阶段 26：追番新增「已看完」作品不显示卡片 = 评分越界崩溃。评分输入 `type="number" max="10"` 但保存直接读 `.value` 不校验，>10 时卡片星级 `'☆'.repeat(10-rating)` 抛 `RangeError` 在 renderAnimeCards 的 forEach 里、早于 `body.innerHTML` 赋值 → `#anime-body` 空、0 卡片、界面无提示。修复：保存校验 1-10（越界 alert 拦截）+ 渲染星级钳制 `Math.min(10,Math.max(1,Math.round(Number(r)||0)))`（防历史脏数据）+ FAB 新增前重置四类筛选（`animeFilter`/`animeTypeFilter`/`animeRatingFilter`/`animeSearch`，原来只重置状态，类型/评分/搜索残留会隐藏新项）
 - 阶段 27：首页「今日运动」卡由「本周训练天数/最近训练」改为**当日消耗量圆环**（与「今日摄入」卡同款 `summary-card-ring` + `Utils.ringSVG`）。新增 `Fitness.getDayCalories(dateStr)`（某日 `fitness_records` 的 `calories` 之和）；home.js `renderFitnessQuickCard` 显示 `dayCal` 居中大数字、`/ goalCal kcal`（目标来自 `fitness_goals[今天]`，无目标则显示 `kcal`），圆环进度 `dayCal/goalCal`、超目标变 `var(--green)`（健身「超额=好」语义，与饮食「超额=红」相反，故不用 `.diet-ring-num.over` 红色类、用内联 green）；无目标也无消耗时空态引导。`getWeeklyFitnessSummary` 已无调用方（保留未删）
+- 阶段 28：首页四卡顺序由 待办→摄入→开销→运动 改为 待办→摄入→运动→开销（「今日开销」与「今日运动」对调，home.js `renderHome` 仅改两行调用顺序，无逻辑变化）
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：

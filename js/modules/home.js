@@ -19,8 +19,8 @@ function renderHome() {
     <div class="home-quick-grid">
       ${renderHomeTodoCard().html}
       ${renderDietQuickCard()}
-      ${renderExpenseQuickCard()}
       ${renderFitnessQuickCard()}
+      ${renderExpenseQuickCard()}
     </div>
   `;
 
