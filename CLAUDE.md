@@ -23,6 +23,7 @@
 - 阶段 8/9 首页增强：苹果风格 chip 时间轴 + 2×2 四卡（今日待办/今日摄入/今日开销/今日运动）；阶段 10：日程模块新增"月历"页签（`scheduleView:'calendar'`，`calYear`/`calMonth`，点日期进当日）；月历翻月按钮 id 为 `cal-prev`/`cal-next`/`cal-today`（kebab-case），须与 `bindCalendarView` 选择器一致
 - 阶段 12：记账「流水明细」按 `financeMonthOffset` 所选月份过滤（`r.date.slice(0,7) === monthKey`），标题显示「流水明细（YYYY-MM）」，空态文案「本月暂无流水记录」；翻月按钮与上方统计/饼图共用同一 `monthKey`
 - 阶段 13：记账首页顺序=统计卡(饼图) → 消费月历(42格，格内红色 ¥金额) → 流水明细 → 支出趋势 → 账户总览；月历与统计卡翻月按钮共用 `data-act="fin-prev|fin-today|fin-next"`；点格子进「当日消费页」（`finView:'day'`+`finDayDate`，左饼图右列表，FAB 预设该日，← 返回保留翻月位置）；新增流水默认日期规则：当月→今天，其他月→同号钳制到月末；流水图片 `image`(base64) 压缩规则：最长边>800px 转 JPEG(0.75)，>8MB 拒绝；`Store.set` 配额失败会抛出（finance 保存时 try/catch 提示用户）
+- 阶段 14：当日消费页放大（`buildPieHtml` size 参数，当日页 340 / 首页 240，>280 图例字号 14px；`.fin-day-grid` 1fr/1.35fr stretch、缩略图 48px）；支出趋势图以翻月月份为中心（±24/+12 共 37 月，SVG 宽 `37*56+40`），`.trend-scroll` 容器（overflow-x:auto+grab，mousedown+setPointerCapture 拖拽改 scrollLeft，不挂 window 监听），中心月虚线竖线+accent 大圆点（0 支出画空心圈），渲染后 scrollLeft 自动居中；标题「支出趋势（以 YYYY-MM 为中心，可左右拖动）」
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：

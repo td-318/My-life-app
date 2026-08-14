@@ -316,6 +316,11 @@ my-life-app/
 - [x] **流水图片**：`finance_records` 新增 `image`(base64)；弹窗选图自动压缩（>800px canvas 缩放转 JPEG 0.75，>8MB 拒绝），可移除；列表/当日页行缩略图，点击放大；`Store.set` 配额失败改为抛出，保存弹窗 try/catch 提示用户
 - **验收**：headless Chrome 实测（见阶段 13 验证清单）：卡片顺序、月历 42 格与金额、翻月联动、当日页饼图/列表/FAB、默认日期规则（7月默认7月14日）、图片压缩（900px→≤800px）与移除、返回保留翻月位置，全程 0 JS 报错
 
+### 阶段 14（补充迭代）：当日消费页放大 + 支出趋势图跟随翻月可滑动
+- [x] **当日消费页放大**：`buildPieHtml()` 新增 `size` 参数（默认 240），当日页传 340（size>280 图例字号升 14px）；`.fin-day-grid` 改 `1fr 1.35fr` + stretch、卡片内边距加大、行内缩略图 48px
+- [x] **支出趋势图重写**：数据窗口以翻月月份为中心（前 24 个月 + 后 12 个月，共 37 月，SVG 宽 `37*56+40`）；`.trend-scroll` 容器（overflow-x:auto + grab 拖拽平移，mousedown 记录起点 + setPointerCapture，不挂 window 监听；触控板左右滑动由 overflow-x 天然支持）；中心月画虚线竖线 + accent 大圆点（该月 0 支出画空心圈），其余月维持红点；渲染后 `scrollLeft` 自动居中；标题「支出趋势（以 YYYY-MM 为中心，可左右拖动）」
+- **验收**：headless Chrome 实测：默认标题「以 2026-08 为中心」且 scrollLeft 已居中；翻上月标题变 2026-07 且中心月仍在视口中央；CDP 鼠标拖拽后 scrollLeft 随之变化；当日页饼图 svg 宽 340；首页统计卡饼图仍 240；全程 0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

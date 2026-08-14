@@ -113,9 +113,10 @@ function getFinanceMonth(dateStr) {
   return `${y}-${m}`;
 }
 
-/** 分类支出饼图 + 图例（首页统计卡 / 当日消费页共用）。catRows 为 [categoryId, 支出额] 已排序数组 */
-function buildPieHtml(catRows, totalExpense, categories) {
+/** 分类支出饼图 + 图例（首页统计卡 / 当日消费页共用）。catRows 为 [categoryId, 支出额] 已排序数组；size 为 SVG 边长（首页 240，当日页 340） */
+function buildPieHtml(catRows, totalExpense, categories, size = 240) {
   const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#9b59b6', '#2ecc71', '#e74c3c'];
+  const legendFs = size > 280 ? 14 : 13;
   const cx = 120, cy = 120, r = 90;
   let pieSlices = '';
   let cumulative = 0;
@@ -135,14 +136,14 @@ function buildPieHtml(catRows, totalExpense, categories) {
     pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
   });
   let html = `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
-  html += `<svg width="240" height="240" viewBox="0 0 240 240">${pieSlices}</svg>`;
+  html += `<svg width="${size}" height="${size}" viewBox="0 0 240 240">${pieSlices}</svg>`;
   html += `<div style="flex:1;min-width:140px">`;
   catRows.forEach(([catId, amount], idx) => {
     const cat = categories.find((c) => c.id === catId);
     const name = cat ? cat.name : '未分类';
     const pct = Math.round((amount / (totalExpense || 1)) * 100);
     const color = colors[idx % colors.length];
-    html += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span><span>${name}</span><span style="color:var(--text-dim)">¥${amount.toFixed(2)} (${pct}%)</span></div>`;
+    html += `<div style="display:flex;align-items:center;gap:8px;font-size:${legendFs}px;margin:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span><span>${name}</span><span style="color:var(--text-dim)">¥${amount.toFixed(2)} (${pct}%)</span></div>`;
   });
   html += `</div></div>`;
   return html;
@@ -371,7 +372,7 @@ function renderFinanceDayBody(dateStr) {
   // 左：当日支出饼图
   let pieHtml = `<div class="card"><div class="card-title"><span>当日支出 ¥${dayExpense.toFixed(2)}</span></div>`;
   pieHtml += dayExpense > 0
-    ? buildPieHtml(catRows, dayExpense, categories)
+    ? buildPieHtml(catRows, dayExpense, categories, 340)
     : `<div class="empty-hint">当日暂无支出</div>`;
   pieHtml += `</div>`;
 
@@ -894,13 +895,15 @@ function deleteCategory(cat) {
   });
 }
 
-/* ================= 支出趋势折线图 ================= */
+/* ================= 支出趋势折线图（以翻月月份为中心，可拖拽左右滑动） ================= */
 function renderTrendChart(body) {
   const records = Finance.getRecords();
-  const now = new Date();
+  const centerMonth = getFinanceMonth(); // 跟随翻月
+  const centerDate = new Date(+centerMonth.slice(0, 4), +centerMonth.slice(5, 7) - 1, 1);
+  const PAST = 24, FUTURE = 12;
   const data = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  for (let i = -PAST; i <= FUTURE; i++) {
+    const d = new Date(centerDate.getFullYear(), centerDate.getMonth() + i, 1);
     const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const monthExpense = records
       .filter((r) => r.date && r.date.slice(0, 7) === monthKey && r.type === '支出')
@@ -913,7 +916,7 @@ function renderTrendChart(body) {
     return;
   }
 
-  const w = 700, h = 220, pad = { top: 24, right: 20, bottom: 40, left: 50 };
+  const w = data.length * 56 + 40, h = 220, pad = { top: 24, right: 20, bottom: 40, left: 50 };
   const chartW = w - pad.left - pad.right;
   const chartH = h - pad.top - pad.bottom;
   const stepX = chartW / Math.max(data.length - 1, 1);
@@ -943,28 +946,62 @@ function renderTrendChart(body) {
 
   let dots = '';
   points.forEach((p) => {
+    const isCenter = p.date === centerMonth;
     if (p.cal > 0) {
       const label = p.date.slice(0, 7) + ' ¥' + Math.round(p.cal);
       dots += `<g class="trend-point">
-        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--red)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+        <circle cx="${p.x}" cy="${p.y}" r="${isCenter ? 5 : 4}" fill="${isCenter ? 'var(--accent)' : 'var(--red)'}" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
         <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none" class="tip-bg"/>
         <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${label}</text>
         <title>${label}</title>
       </g>`;
+    } else if (isCenter) {
+      // 中心月无支出也画空心圈标记
+      dots += `<g class="trend-point">
+        <circle cx="${p.x}" cy="${p.y}" r="5" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>
+      </g>`;
     }
   });
 
+  // 中心月虚线竖线
+  const centerX = points[PAST].x;
+  const centerLine = `<line x1="${centerX}" y1="${pad.top}" x2="${centerX}" y2="${pad.top + chartH}" stroke="var(--accent)" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>`;
+
   body.insertAdjacentHTML('beforeend', `
     <div class="card">
-      <div class="card-title"><span>支出趋势（近 12 月）</span></div>
-      <div style="overflow-x:auto;padding:6px 0">
+      <div class="card-title"><span>支出趋势（以 ${centerMonth} 为中心，可左右拖动）</span></div>
+      <div class="trend-scroll" id="trend-scroll">
         <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="min-width:${w}px">
           <path d="${areaD}" fill="var(--red-soft)" opacity=".4"/>
           <path d="${lineD}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linejoin="round"/>
+          ${centerLine}
           ${yTicks}
           ${xLabels}
           ${dots}
         </svg>
       </div>
     </div>`);
+
+  // 渲染后自动滚动到中心月
+  const sc = body.querySelector('#trend-scroll');
+  sc.scrollLeft = centerX - sc.clientWidth / 2;
+
+  // 鼠标拖拽平移（指针捕获 + 监听器随节点销毁，不泄漏）
+  let drag = null;
+  sc.addEventListener('mousedown', (e) => {
+    e.preventDefault(); // 防止拖拽时选中文字
+    drag = { x: e.clientX, scroll: sc.scrollLeft };
+    if (e.pointerId !== undefined) sc.setPointerCapture(e.pointerId);
+    sc.style.cursor = 'grabbing';
+  });
+  sc.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    sc.scrollLeft = drag.scroll - (e.clientX - drag.x);
+  });
+  const endDrag = () => {
+    drag = null;
+    sc.style.cursor = '';
+  };
+  sc.addEventListener('mouseup', endDrag);
+  sc.addEventListener('mouseleave', endDrag);
 }

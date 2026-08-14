@@ -254,9 +254,16 @@ body {
 
 /* ===== 记账月历 / 当日消费页 ===== */
 .cal-exp { font-size: 10px; color: var(--red); font-weight: 600; white-space: nowrap; }
-.fin-day-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+.fin-day-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px; align-items: stretch; }
 @media (max-width: 900px) { .fin-day-grid { grid-template-columns: 1fr; } }
+.fin-day-grid .card { padding: 20px; }
+.fin-day-grid .row { padding: 13px 8px; }
+.fin-day-grid .row-title { font-size: 16px; }
+.fin-day-grid .row-sub { font-size: 13px; }
+.fin-day-grid .money-in, .fin-day-grid .money-out { font-size: 16px; }
+.fin-day-grid .rec-thumb { width: 48px; height: 48px; }
 .rec-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; cursor: pointer; flex-shrink: 0; }
+.trend-scroll { overflow-x: auto; cursor: grab; padding: 6px 0; }
 
 /* ===== 课表网格 ===== */
 .week-grid { display: grid; grid-template-columns: 44px repeat(7, 1fr); gap: 6px; }
