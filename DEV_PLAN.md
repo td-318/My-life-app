@@ -362,6 +362,12 @@ my-life-app/
 - [x] 首页标题加 `.page-title-home` 类：**28px + 字重 800**，与其他页标题区分
 - **验收**：headless Chrome 实测：首页 28px/800；6 个模块标题均 24px；0 JS 报错
 
+### 阶段 20（修复）：健身模块两处问题 —— 趋势 tab 崩溃 + 筛选行按钮挤标签
+用户反馈：健身打卡里「图和字有点重叠」（后确认：筛选标签与按钮挤得太近）。排查中发现并修复：
+- [x] **运动趋势 tab 崩溃**：fitness.js 与 finance.js 顶层函数重名 `renderTrendChart`（finance 后加载覆盖全局）→ 点趋势 tab 抛 `body.insertAdjacentHTML is not a function`、内容不切换。fitness 版改名 `renderFitTrendChart`（定义 + 2 调用处）
+- [x] **筛选行布局**：部位筛选 chips 与「+ 新增部位 / + 记录训练」按钮原在同一 flex 流中，标签多时按钮被挤进换行中间。改为左右两组：左组 chips 自己换行（flex:1;min-width:0），右组按钮固定贴右（flex-shrink:0），组间距 14px
+- **验收**：headless Chrome 实测：700/800/1000px 下按钮组与标签区无交叠、右缘无溢出；点趋势 tab 渲染出 SVG + 数据圆点且 tab 激活态正确；筛选/弹窗/月历/年视图正常；13/13 + mood 40/40 + fin 47/47 回归全过、0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

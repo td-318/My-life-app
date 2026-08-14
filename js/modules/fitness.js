@@ -322,12 +322,16 @@ function renderFitnessRecords() {
   );
 
   let filterHtml = `
-    <div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-size:13px;color:var(--text-dim)">部位筛选：</span>
-      <span class="chip ${filter === '全部' ? 'selected' : ''}" data-filter="全部">全部</span>
-      ${parts.map((p) => `<span class="chip ${filter === p ? 'selected' : ''}" data-filter="${p}">${p}</span>`).join('')}
-      <button class="btn small" id="add-part">+ 新增部位</button>
-      <button class="btn small primary" id="add-checkin" style="margin-left:auto">+ 记录训练</button>
+    <div style="margin-bottom:12px;display:flex;align-items:center;gap:14px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0">
+        <span style="font-size:13px;color:var(--text-dim)">部位筛选：</span>
+        <span class="chip ${filter === '全部' ? 'selected' : ''}" data-filter="全部">全部</span>
+        ${parts.map((p) => `<span class="chip ${filter === p ? 'selected' : ''}" data-filter="${p}">${p}</span>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn small" id="add-part">+ 新增部位</button>
+        <button class="btn small primary" id="add-checkin">+ 记录训练</button>
+      </div>
     </div>`;
 
   let listHtml = '';
@@ -588,7 +592,7 @@ function renderFitnessTrend() {
           </span>
         </div>
       </div>`;
-    html += renderTrendChart(data, maxCal, `${year}年${month}月每日消耗`, 'daily');
+    html += renderFitTrendChart(data, maxCal, `${year}年${month}月每日消耗`, 'daily');
   } else {
     // 年视图：按月份显示全年各月总消耗对比
     const currentYear = new Date().getFullYear() + fitTrendOffset;
@@ -612,7 +616,7 @@ function renderFitnessTrend() {
           </span>
         </div>
       </div>`;
-    html += renderTrendChart(data, maxCal, `${currentYear}年各月总消耗对比`, 'monthly');
+    html += renderFitTrendChart(data, maxCal, `${currentYear}年各月总消耗对比`, 'monthly');
   }
 
   return `
@@ -623,7 +627,7 @@ function renderFitnessTrend() {
     ${html}`;
 }
 
-function renderTrendChart(data, maxCal, title, granularity) {
+function renderFitTrendChart(data, maxCal, title, granularity) {
   if (data.length === 0) return `<div class="card"><div class="empty-hint">暂无运动数据</div></div>`;
   const goals = Store.get('fitness_goals', {});
   const w = 700, h = 240, pad = { top: 40, right: 20, bottom: 40, left: 50 };
