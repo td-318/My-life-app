@@ -484,6 +484,8 @@ body {
 .mood-split .card { background: #fff; border-radius: 12px; border: 1px solid #e8e6e0; box-shadow: 0 1px 2px rgba(20,28,50,.05); }
 .mood-split .cal-cell { background: #fafaf8; } /* 微暖灰格，呼应纸感 */
 .mood-split .cal-cell.today .cal-date { background: var(--amber); } /* 今日圈改备忘录黄（仅本模块） */
+/* 阶段 17：当前查看的那天琥珀色高亮（与今日圆圈叠加区分） */
+.mood-split .cal-cell.sel { background: var(--amber-soft); box-shadow: inset 0 0 0 2px var(--amber); }
 .mood-note-card { display: flex; flex-direction: column; } /* 纸面撑满右栏，与日历等高 */
 .mood-paper-label { font-size: 13px; color: var(--text-dim); margin: 14px 0 5px; }
 .mood-paper {

@@ -339,6 +339,14 @@ my-life-app/
 - [x] **交互零改动**：所有绑定/数据逻辑/首页心情卡不动
 - **验收**：headless Chrome 实测：mood-split 两列且右/左 ≈ 1/1.5、左日历右今日、纸面背景 rgb(255,253,246) 且 min-height ≥ 240、选中情绪边框 rgb(240,160,48)、今日圈同为 amber、800px 宽堆叠单列、既有 29 项回归全过、0 JS 报错
 
+### 阶段 17（改版）：点日历日期不跳页，右栏就地切换
+用户提出：点日期不用整页跳转，右栏直接变成那天的记录（苹果备忘录「左列表右笔记」交互）。已确认：回今天 = 点今天的格子；未来日期右栏提示不可记；**移除「清除该日记录」按钮**（PRD 同步删需求）；日历当前查看的天琥珀色高亮。
+- [x] **右栏就地切换**：删除详情页（renderMoodDayPage/renderMoodDayBody/refreshMoodView/moodView/moodDate），新增 `moodSelDate`（'' = 今天）；右栏按 selDate 渲染（标题「`Utils.dateTitle(selDate)` 的心情」/「今天的心情」+ 日期 sub、空态/选择器/纸面/保存按钮）；未来日期右栏只显示「未来的心情，等那天再来记录吧～」
+- [x] **交互**：格子点击 `moodSelDate = date; renderMood()`；picker/保存均对 selDate upsert；`#mood-note-save` 判空绑定（未来日期无按钮）；翻月与右栏选中日互相独立；`Mood.removeDate` API 保留未用
+- [x] **样式**：`.mood-split .cal-cell.sel` 琥珀色高亮（浅黄底 + inset 2px 环，可与今日圆圈叠加）
+- [x] **需求变更同步**：PRD 5.6 删除「可清除该天记录（二次确认）」，§10 验收同步改
+- **验收**：headless Chrome 实测：点 08-05 不跳页（无「← 返回」）、右栏标题含日期、picker 预填 happy、换 anxious 就地保存；右栏无清除按钮；.cal-cell.sel 仅所选格且环含 rgb(240,160,48)；点今天格子回「今天的心情」；点未来 08-20 右栏提示且无 picker/纸面；翻月后右栏仍停留选中天；其余回归全过、0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

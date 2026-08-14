@@ -44,7 +44,7 @@ const Mood = {
       return false;
     }
   },
-  /** 删除某天的记录。 */
+  /** 删除某天的记录。（阶段 17 起 UI 不再提供清除入口，API 保留备用。） */
   removeDate(date) {
     try {
       Store.updateList('mood_records', (list) => list.filter((r) => r.date !== date));
@@ -57,10 +57,9 @@ const Mood = {
 };
 
 /* ---------- 模块视图状态 ---------- */
-let moodView = 'home'; // 'home' | 'day'（某天详情）
-let moodDate = '';     // 详情页日期 'YYYY-MM-DD'
-let moodCalYear = 0;   // 月历当前年
-let moodCalMonth = 0;  // 月历当前月（0-11）
+let moodSelDate = ''; // 右栏当前查看的日期（'' 或今天 = 看今天）
+let moodCalYear = 0;  // 月历当前年
+let moodCalMonth = 0; // 月历当前月（0-11）
 
 function renderMood() {
   moodView = 'home';
@@ -88,19 +87,34 @@ function moodPickerHtml(selectedKey) {
 function renderMoodBody() {
   const body = document.getElementById('mood-body');
   const today = Utils.today();
-  const todayRec = Mood.getByDate(today);
-  const todayInfo = todayRec ? Mood.moodInfo(todayRec.mood) : null;
+  const selDate = moodSelDate || today;
+  const future = selDate > today;
+  const rec = Mood.getByDate(selDate);
+  const info = rec ? Mood.moodInfo(rec.mood) : null;
 
-  // ===== 今天的心情（右栏，苹果备忘录纸面） =====
-  const todayHtml = `
-    <div class="card mood-note-card">
-      <div class="card-title"><span>今天的心情</span><span class="sub">${Utils.dateTitle(today)}</span></div>
-      ${todayInfo ? '' : `<div class="empty-hint" style="margin-bottom:10px">今天心情怎么样？选一个吧</div>`}
-      ${moodPickerHtml(todayInfo ? todayRec.mood : '')}
-      <label class="mood-paper-label">今天的想法 · 碎碎念</label>
-      <textarea class="mood-paper" id="mood-note" placeholder="写点什么吧…">${Utils.esc(todayRec ? todayRec.note : '')}</textarea>
-      <button class="btn" id="mood-note-save">保存想法</button>
-    </div>`;
+  // ===== 右栏：查看中那天的心情（苹果备忘录纸面） =====
+  const title = selDate === today
+    ? `<span>今天的心情</span><span class="sub">${Utils.dateTitle(today)}</span>`
+    : `<span>${Utils.dateTitle(selDate)} 的心情</span>`;
+  let rightHtml;
+  if (future) {
+    rightHtml = `
+      <div class="card mood-note-card">
+        <div class="card-title">${title}</div>
+        <div class="empty-hint big">未来的心情，等那天再来记录吧～</div>
+      </div>`;
+  } else {
+    const hint = info ? '' : `<div class="empty-hint" style="margin-bottom:10px">${selDate === today ? '今天心情怎么样？选一个吧' : '这一天还没有记录，点选一个情绪吧'}</div>`;
+    rightHtml = `
+      <div class="card mood-note-card">
+        <div class="card-title">${title}</div>
+        ${hint}
+        ${moodPickerHtml(info ? rec.mood : '')}
+        <label class="mood-paper-label">${selDate === today ? '今天的' : '这天的'}想法 · 碎碎念</label>
+        <textarea class="mood-paper" id="mood-note" placeholder="写点什么吧…">${Utils.esc(rec ? rec.note : '')}</textarea>
+        <button class="btn" id="mood-note-save">保存想法</button>
+      </div>`;
+  }
 
   // ===== 心情日历 =====
   if (moodCalYear === 0) {
@@ -126,28 +140,31 @@ function renderMoodBody() {
     const inMonth = d.slice(0, 7) === monthKey;
     const isToday = d === today;
     const emoji = byDate[d] || '';
-    calHtml += `<div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''}" data-date="${d}"><div class="cal-date">${+d.slice(8, 10)}</div><div class="cal-bars">${emoji ? `<span class="cal-mood">${emoji}</span>` : ''}</div></div>`;
+    calHtml += `<div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''} ${d === selDate ? 'sel' : ''}" data-date="${d}"><div class="cal-date">${+d.slice(8, 10)}</div><div class="cal-bars">${emoji ? `<span class="cal-mood">${emoji}</span>` : ''}</div></div>`;
   }
   calHtml += `</div></div>`;
 
-  // 双栏：左心情日历 / 右今天的心情
-  body.innerHTML = `<div class="mood-split">${calHtml}${todayHtml}</div>`;
+  // 双栏：左心情日历 / 右查看中那天的心情
+  body.innerHTML = `<div class="mood-split">${calHtml}${rightHtml}</div>`;
 
-  // 点选情绪 → 立即覆盖保存当天（保留已有想法）
+  // 点选情绪 → 立即覆盖保存查看中的那天（保留已有想法）
   body.querySelectorAll('.mood-picker .mood-item').forEach((item) => {
     item.addEventListener('click', () => {
       const key = item.getAttribute('data-mood');
-      const cur = Mood.getByDate(today);
-      if (Mood.upsert(today, key, cur ? cur.note : '')) renderMood();
+      const cur = Mood.getByDate(selDate);
+      if (Mood.upsert(selDate, key, cur ? cur.note : '')) renderMood();
     });
   });
-  // 保存想法（保留已选情绪）
-  body.querySelector('#mood-note-save').addEventListener('click', () => {
-    const note = body.querySelector('#mood-note').value.trim();
-    const cur = Mood.getByDate(today);
-    Mood.upsert(today, cur ? cur.mood : '', note);
-    renderMood();
-  });
+  // 保存想法（保留已选情绪；未来日期无此按钮）
+  const saveBtn = body.querySelector('#mood-note-save');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const note = body.querySelector('#mood-note').value.trim();
+      const cur = Mood.getByDate(selDate);
+      Mood.upsert(selDate, cur ? cur.mood : '', note);
+      renderMood();
+    });
+  }
   // 翻月
   body.querySelectorAll('[data-act="mood-prev"]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -171,86 +188,11 @@ function renderMoodBody() {
       renderMood();
     });
   });
-  // 点格子 → 该天详情
+  // 点格子 → 右栏就地切换为那天（不跳页）
   body.querySelectorAll('.cal-cell').forEach((cell) => {
     cell.addEventListener('click', () => {
-      renderMoodDayPage(cell.getAttribute('data-date'));
+      moodSelDate = cell.getAttribute('data-date');
+      renderMood();
     });
   });
-}
-
-/* ---------- 某天详情页（整页替换，← 返回保留翻月位置） ---------- */
-function renderMoodDayPage(dateStr) {
-  moodView = 'day';
-  moodDate = dateStr;
-  const main = document.getElementById('main');
-  main.innerHTML = `
-    <div class="page-head">
-      <div class="page-title" style="cursor:pointer" id="mood-day-back">← 返回</div>
-      <div class="page-title">${Utils.dateTitle(dateStr)}</div>
-    </div>
-    <div id="mood-body"></div>
-  `;
-  main.querySelector('#mood-day-back').addEventListener('click', renderMood);
-  renderMoodDayBody(dateStr);
-}
-
-function renderMoodDayBody(dateStr) {
-  const body = document.getElementById('mood-body');
-  const today = Utils.today();
-
-  // 未来日期不可记录
-  if (dateStr > today) {
-    body.innerHTML = `<div class="card"><div class="empty-hint big">未来的心情，等那天再来记录吧～</div></div>`;
-    return;
-  }
-
-  const rec = Mood.getByDate(dateStr);
-  const info = rec ? Mood.moodInfo(rec.mood) : null;
-  body.innerHTML = `
-    <div class="card">
-      <div class="card-title"><span>${dateStr === today ? '今天' : dateStr} 的心情</span>${info ? `<span class="sub">已选：${info.label}</span>` : ''}</div>
-      ${info ? '' : `<div class="empty-hint" style="margin-bottom:10px">这一天还没有记录，点选一个情绪吧</div>`}
-      ${moodPickerHtml(info ? rec.mood : '')}
-      <label class="mood-paper-label">这天的想法 · 碎碎念</label>
-      <textarea class="mood-paper" id="mood-day-note" placeholder="写点什么吧…">${Utils.esc(rec ? rec.note : '')}</textarea>
-      <div style="display:flex;gap:10px;align-items:center">
-        <button class="btn" id="mood-day-save">保存想法</button>
-        ${rec ? `<button class="btn danger" id="mood-day-clear">清除该日记录</button>` : ''}
-      </div>
-    </div>`;
-
-  body.querySelectorAll('.mood-picker .mood-item').forEach((item) => {
-    item.addEventListener('click', () => {
-      const key = item.getAttribute('data-mood');
-      const cur = Mood.getByDate(dateStr);
-      if (Mood.upsert(dateStr, key, cur ? cur.note : '')) refreshMoodView();
-    });
-  });
-  body.querySelector('#mood-day-save').addEventListener('click', () => {
-    const note = body.querySelector('#mood-day-note').value.trim();
-    const cur = Mood.getByDate(dateStr);
-    Mood.upsert(dateStr, cur ? cur.mood : '', note);
-    refreshMoodView();
-  });
-  const clearBtn = body.querySelector('#mood-day-clear');
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      Modal.confirm({
-        title: '清除该日心情',
-        message: '确定清除这一天的记录吗？',
-        okText: '清除',
-        onOk: () => {
-          Mood.removeDate(dateStr);
-          refreshMoodView();
-        },
-      });
-    });
-  }
-}
-
-/** 保存/清除后刷新：详情页留在详情页，否则回首页。 */
-function refreshMoodView() {
-  if (moodView === 'day' && moodDate) renderMoodDayPage(moodDate);
-  else renderMood();
 }
