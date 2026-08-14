@@ -416,6 +416,13 @@ my-life-app/
 - [x] **FAB 重置全部筛选**：`ensureAnimeFab` onclick 新增前清空 `animeFilter`/`animeTypeFilter`/`animeRatingFilter`/`animeSearch`（原只重置状态，类型/评分/搜索残留会隐藏新项）
 - **验收**：stage26-test 全过 + stage25-test / theme-test 回归全绿
 
+### 阶段 27（微调）：首页「今日运动」卡改为当日消耗量圆环
+用户要求首页「今日运动」卡不再显示「本周训练天数」，改为显示当日运动消耗卡路里的圆环（与健身模块顶部圆环、首页「今日摄入」卡同款）。
+- [x] **Fitness 新增 `getDayCalories(dateStr)`**：某日所有打卡记录 `calories` 之和，供首页复用
+- [x] **首页今日运动卡重写**（home.js `renderFitnessQuickCard`）：改 `summary-card-ring` 居中圆环，`dayCal` 居中大数字、`/ goalCal kcal`（有目标时）或 `kcal`（无目标），圆环进度 `dayCal/goalCal`、超目标变绿（`var(--green)`）；无目标也无消耗时显示空态引导
+- [x] **PRD 同步**：首页结构「今日运动」由「本周训练天数、最近一次训练」改为「当日消耗卡路里圆环（当日消耗 / 目标）」
+- **验收**：stage27-test 全过 + stage26-test / stage25-test / theme-test 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

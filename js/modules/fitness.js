@@ -17,6 +17,13 @@ const Fitness = {
   getRecords() { return Store.get('fitness_records', []); },
   getParts() { return Store.get('fitness_parts', []); },
 
+  /** 某一天的总消耗卡路里（该日所有打卡记录 calories 之和）。 */
+  getDayCalories(dateStr) {
+    return this.getRecords()
+      .filter((r) => r.date === dateStr)
+      .reduce((t, r) => t + (r.calories || 0), 0);
+  },
+
   /** 计算计划的时长（分钟）：从 endTime - startTime。 */
   planDuration(plan) {
     if (plan.endTime && plan.startTime) {

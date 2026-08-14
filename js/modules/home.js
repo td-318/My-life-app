@@ -136,22 +136,43 @@ function renderExpenseQuickCard() {
     </div>`;
 }
 
-/* 今日运动 */
+/* 今日运动（当日消耗量圆环） */
 function renderFitnessQuickCard() {
-  const fit = Fitness.getWeeklyFitnessSummary();
-  let fitMain = '—';
-  let fitSub = `今天还没训练，点击记录`;
-  if (fit.weekDays > 0) {
-    fitMain = fit.weekDays + ' 天';
-    fitSub = fit.last
-      ? `最近训练 ${fit.last.date.slice(5)} · ${fit.last.parts.join('+')}`
-      : `本周已训练 ${fit.weekDays} 天`;
+  const today = Utils.today();
+  const dayCal = Fitness.getDayCalories(today);
+  const goals = Store.get('fitness_goals', {});
+  const goalCal = goals[today] || 0;
+  const over = goalCal > 0 && dayCal > goalCal;
+  const pct = goalCal > 0 ? Math.min(100, (dayCal / goalCal) * 100) : 0;
+
+  let ring;
+  if (goalCal > 0 || dayCal > 0) {
+    ring = `
+      <div class="diet-ring-wrap quick-ring">
+        ${Utils.ringSVG({ size: 104, thickness: 11, pct, over, color: over ? 'var(--green)' : 'var(--accent)' })}
+        <div class="diet-ring-center">
+          <div class="diet-ring-num" style="${over ? 'color:var(--green)' : ''}">${dayCal}</div>
+          <div class="diet-ring-lbl">${goalCal > 0 ? '/ ' + goalCal + ' kcal' : 'kcal'}</div>
+        </div>
+      </div>`;
+  } else {
+    ring = `<div class="empty-hint" style="padding:22px 0">今天还没训练，<br>点击去记录</div>`;
   }
+
+  let sub = '';
+  if (goalCal > 0) {
+    sub = over
+      ? `已达成，超出 ${dayCal - goalCal} kcal`
+      : (dayCal > 0 ? `距目标还差 ${goalCal - dayCal} kcal` : `今天还没训练`);
+  } else if (dayCal > 0) {
+    sub = `今日消耗 ${dayCal} kcal`;
+  }
+
   return `
-    <div class="card summary-card" data-module="fitness">
+    <div class="card summary-card summary-card-ring" data-module="fitness">
       <div class="sc-head"><span class="sc-dot" style="background:var(--green)"></span>今日运动</div>
-      <div class="sc-main">${fitMain}</div>
-      <div class="sc-sub">${fitSub}</div>
+      ${ring}
+      ${sub ? `<div class="sc-sub" style="margin-top:8px">${sub}</div>` : ''}
     </div>`;
 }
 
