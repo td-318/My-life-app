@@ -321,6 +321,16 @@ my-life-app/
 - [x] **支出趋势图重写**：数据窗口以翻月月份为中心（前 24 个月 + 后 12 个月，共 37 月，SVG 宽 `37*56+40`）；`.trend-scroll` 容器（overflow-x:auto + grab 拖拽平移，mousedown 记录起点 + setPointerCapture，不挂 window 监听；触控板左右滑动由 overflow-x 天然支持）；中心月画虚线竖线 + accent 大圆点（该月 0 支出画空心圈），其余月维持红点；渲染后 `scrollLeft` 自动居中；标题「支出趋势（以 YYYY-MM 为中心，可左右拖动）」
 - **验收**：headless Chrome 实测：默认标题「以 2026-08 为中心」且 scrollLeft 已居中；翻上月标题变 2026-07 且中心月仍在视口中央；CDP 鼠标拖拽后 scrollLeft 随之变化；当日页饼图 svg 宽 340；首页统计卡饼图仍 240；全程 0 JS 报错
 
+### 阶段 15（新模块）：每日心情记录
+用户提出新增模块：每天选一种情绪（六选一 emoji）、记录当天想法碎碎念、情绪日历回顾、首页加心情卡。
+- [x] **导航与接入**：index.html 第 7 项「每日心情」（`data-module="mood"`）+ mood.js script（todo.js 之后 home.js 之前）；app.js `Router.register('mood', renderMood)`
+- [x] **数据模型**：`mood_records` `{ id, date, mood(六选一 key), note, createdAt }`，**每个日期最多一条**（upsert，点选覆盖）；`Mood` API：getRecords/getByDate/moodInfo/upsert/removeDate（quota 失败 try/catch alert）；`MOODS` 常量：开心😄 伤心😢 焦虑😰 无聊😑 繁忙😫 愤怒😡
+- [x] **模块首页**：「今天的心情」卡（6 个 `.mood-item` 点选立即覆盖保存、想法 textarea +「保存想法」随时编辑）+「心情日历」卡（42 格、格内 `.cal-mood` emoji、翻月 `data-act="mood-prev|mood-today|mood-next"`，懒初始化 + 跨年回绕）
+- [x] **某天详情页**：日历点某天整页进入（`moodView:'day'`/`moodDate`，← 返回保留翻月位置）；可补记/修改该天情绪与想法；**未来日期显示提示不可记**；「清除该日记录」`Modal.confirm` 二次确认删除；保存/清除后 `refreshMoodView()` 留在详情页
+- [x] **首页今日心情卡**：时间轴与 2×2 四卡之间整行卡（`.home-mood-card`，带 `summary-card` 类命中点击代理跳转 mood；显示 emoji + 心情 + 想法第一行，未记录显示引导）
+- 技术：`Utils.esc()` 新增转义工具（mood 文本渲染防破坏 HTML）；日历 byDate **遍历全部记录不过滤月份**（置灰格也显示其 emoji，与记账月历刻意不同）
+- **验收**：headless Chrome 实测：导航 7 项、首页心情卡+跳转、点选覆盖（仍 1 条）、想法保存/再编辑、日历 42 格 emoji/翻月、点格进详情补记/清除、未来日期提示、返回保留翻月位置、0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

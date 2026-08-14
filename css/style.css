@@ -452,3 +452,27 @@ body {
 /* 首页摘要卡片：圆环版 */
 .summary-card-ring { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .summary-card-ring .sc-head { width: 100%; justify-content: flex-start; margin-bottom: 6px; }
+
+/* ===== 每日心情 ===== */
+.mood-picker { display: flex; flex-wrap: wrap; gap: 12px; }
+.mood-item {
+  width: 72px; padding: 10px 6px 8px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fff; cursor: pointer; text-align: center; transition: all .15s; user-select: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.mood-item:hover { border-color: var(--accent); }
+.mood-item.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.mood-emoji { font-size: 28px; line-height: 1; }
+.mood-label { font-size: 12px; color: var(--text-dim); }
+.mood-item.selected .mood-label { color: var(--accent); font-weight: 600; }
+/* 心情日历格子里的 emoji */
+.cal-mood { font-size: 20px; line-height: 1.2; }
+/* 首页今日心情卡（整行） */
+.home-mood-card .home-mood-main { display: flex; align-items: center; gap: 14px; }
+.home-mood-emoji { font-size: 40px; line-height: 1; }
+.home-mood-text { flex: 1; min-width: 0; }
+.home-mood-label { font-size: 15px; font-weight: 700; }
+.home-mood-note {
+  font-size: 12px; color: var(--text-dim); margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

@@ -3,7 +3,7 @@
 本地静态单页应用。进入本项目时，**不要依赖任何一份会过期的记忆快照**，而是从以下"源头"实时重构当前状态：
 
 ## 一、状态入口（实时刷新）
-1. **需求** → 读 `PRD.md`（产品需求 v1.0，含全部 6 模块与交互规则）
+1. **需求** → 读 `PRD.md`（产品需求 v1.0，含全部 7 模块与交互规则）
 2. **实现计划与当前进度** → 读 `DEV_PLAN.md`（各阶段勾选状态即当前进度）
 3. **最近的改动与提交记录** → 运行 `git log --oneline -15`（本地仓库，main 分支，身份 `daiya` / `daiya@local`）
 4. **代码真实结构** → 直接读 `index.html` + `js/` + `css/`
@@ -24,6 +24,7 @@
 - 阶段 12：记账「流水明细」按 `financeMonthOffset` 所选月份过滤（`r.date.slice(0,7) === monthKey`），标题显示「流水明细（YYYY-MM）」，空态文案「本月暂无流水记录」；翻月按钮与上方统计/饼图共用同一 `monthKey`
 - 阶段 13：记账首页顺序=统计卡(饼图) → 消费月历(42格，格内红色 ¥金额) → 流水明细 → 支出趋势 → 账户总览；月历与统计卡翻月按钮共用 `data-act="fin-prev|fin-today|fin-next"`；点格子进「当日消费页」（`finView:'day'`+`finDayDate`，左饼图右列表，FAB 预设该日，← 返回保留翻月位置）；新增流水默认日期规则：当月→今天，其他月→同号钳制到月末；流水图片 `image`(base64) 压缩规则：最长边>800px 转 JPEG(0.75)，>8MB 拒绝；`Store.set` 配额失败会抛出（finance 保存时 try/catch 提示用户）
 - 阶段 14：当日消费页放大（`buildPieHtml` size 参数，当日页 340 / 首页 240，>280 图例字号 14px；`.fin-day-grid` 1fr/1.35fr stretch、缩略图 48px）；支出趋势图以翻月月份为中心（±24/+12 共 37 月，SVG 宽 `37*56+40`），`.trend-scroll` 容器（overflow-x:auto+grab，mousedown+setPointerCapture 拖拽改 scrollLeft，不挂 window 监听），中心月虚线竖线+accent 大圆点（0 支出画空心圈），渲染后 scrollLeft 自动居中；标题「支出趋势（以 YYYY-MM 为中心，可左右拖动）」
+- 阶段 15：每日心情模块（第 7 导航项 `data-module="mood"`，mood.js 在 todo.js 后 home.js 前加载）；`mood_records` **每日最多一条**（upsert 点选覆盖）；`MOODS` 常量六选一 key/emoji：happy😄 sad😢 anxious😰 bored😑 busy😫 angry😡；**未来日期不可记**（详情页提示）；日历格 emoji **遍历全部记录不过滤月份**（置灰格也显示，与记账月历不同）；首页时间轴与 2×2 四卡之间有整行「今日心情」卡（必须带 `summary-card` 类才能命中 home.js 点击代理）；`Utils.esc()` 为 mood 文本渲染新增
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
@@ -45,5 +46,6 @@
 - `finance_records`：流水 `{date, type, amount, currency, categoryId, accountId, note, image(base64)}`（提交同步改 account.balance，删/改需回滚）
 - `finance_budgets`：分类月度预算 `{categoryId, monthlyLimit}`
 - `todo_items`：今日待办 `{date, title, done, note?, createdAt}`
+- `mood_records`：每日心情 `{date, mood('happy'|'sad'|'anxious'|'bored'|'busy'|'angry'), note, createdAt}`（每天最多一条，upsert 覆盖）
 
 以上信息均已由项目 `PRD.md` + `DEV_PLAN.md` + 源码 + git 历史承载；此文件只做**入口与不变量摘要**，避免与源码重复而漂移。

@@ -60,6 +60,15 @@ const Utils = {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   },
 
+  /** 转义 HTML 特殊字符（用于把用户文本安全地拼进 innerHTML / textarea）。 */
+  esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
   /** 用于展示的日期标题，如 '周三 · 2026-08-13'。 */
   dateTitle(dateStr) {
     const w = this.weekdayOf(dateStr);

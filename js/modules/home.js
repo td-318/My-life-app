@@ -1,5 +1,6 @@
 /* ===== 首页总览（纯聚合展示层，不做数据编辑） =====
  * - 横向今日日程时间轴（来自 getTodaySchedule，含课程/临时/训练，训练可勾选完成）
+ * - 今日心情卡（整行，来自 Mood 模块）
  * - 四张小卡片：今日待办 / 今日摄入(热量圆环) / 今日开销(与记账同步) / 今日运动
  */
 
@@ -10,6 +11,7 @@ function renderHome() {
       <div class="page-title">首页总览</div>
     </div>
     ${renderTodayCard()}
+    ${renderMoodQuickCard()}
     <div class="home-quick-grid">
       ${renderHomeTodoCard().html}
       ${renderDietQuickCard()}
@@ -115,6 +117,28 @@ function renderFitnessQuickCard() {
       <div class="sc-head"><span class="sc-dot" style="background:var(--green)"></span>今日运动</div>
       <div class="sc-main">${fitMain}</div>
       <div class="sc-sub">${fitSub}</div>
+    </div>`;
+}
+
+/* ---------- 今日心情卡（整行，时间轴与四卡之间） ---------- */
+function renderMoodQuickCard() {
+  const rec = Mood.getByDate(Utils.today());
+  const info = rec ? Mood.moodInfo(rec.mood) : null;
+  const noteLine = (rec && rec.note ? rec.note : '').trim().split('\n')[0];
+  return `
+    <div class="card summary-card home-mood-card" data-module="mood">
+      <div class="sc-head"><span class="sc-dot" style="background:var(--purple)"></span>今日心情</div>
+      ${
+        info
+          ? `<div class="home-mood-main">
+               <span class="home-mood-emoji">${info.emoji}</span>
+               <div class="home-mood-text">
+                 <div class="home-mood-label">今日心情：${info.label}</div>
+                 <div class="home-mood-note">${noteLine ? Utils.esc(noteLine) : '今天没有写想法'}</div>
+               </div>
+             </div>`
+          : `<div class="empty-hint">今天心情怎么样？点击记录</div>`
+      }
     </div>`;
 }
 
