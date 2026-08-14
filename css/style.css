@@ -460,11 +460,11 @@ body {
   background: #fff; cursor: pointer; text-align: center; transition: all .15s; user-select: none;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
-.mood-item:hover { border-color: var(--accent); }
-.mood-item.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.mood-item:hover { border-color: var(--amber); }
+.mood-item.selected { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 1px var(--amber); }
 .mood-emoji { font-size: 28px; line-height: 1; }
 .mood-label { font-size: 12px; color: var(--text-dim); }
-.mood-item.selected .mood-label { color: var(--accent); font-weight: 600; }
+.mood-item.selected .mood-label { color: #c07a16; font-weight: 600; }
 /* 心情日历格子里的 emoji */
 .cal-mood { font-size: 20px; line-height: 1.2; }
 /* 首页今日心情卡（整行） */
@@ -476,3 +476,19 @@ body {
   font-size: 12px; color: var(--text-dim); margin-top: 3px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* 阶段 16：双栏布局（左心情日历 / 右今天的心情）+ 苹果备忘录风 */
+.mood-split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: stretch; }
+.mood-split .card { margin-top: 0; } /* 抵消 .card + .card 的 16px，防右栏下沉 */
+@media (max-width: 960px) { .mood-split { grid-template-columns: 1fr; } } /* 窄屏堆叠，日历在上 */
+.mood-split .card { background: #fff; border-radius: 12px; border: 1px solid #e8e6e0; box-shadow: 0 1px 2px rgba(20,28,50,.05); }
+.mood-split .cal-cell { background: #fafaf8; } /* 微暖灰格，呼应纸感 */
+.mood-split .cal-cell.today .cal-date { background: var(--amber); } /* 今日圈改备忘录黄（仅本模块） */
+.mood-note-card { display: flex; flex-direction: column; } /* 纸面撑满右栏，与日历等高 */
+.mood-paper-label { font-size: 13px; color: var(--text-dim); margin: 14px 0 5px; }
+.mood-paper {
+  flex: 1; min-height: 240px; background: #fffdf6; border: 1px solid #f0ece0;
+  border-radius: 10px; padding: 14px; font-size: 15px; line-height: 1.7;
+  resize: none; font-family: inherit; color: var(--text);
+}
+.mood-paper:focus { outline: none; border-color: #e5dcbc; background: #fffef8; }

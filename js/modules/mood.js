@@ -91,16 +91,14 @@ function renderMoodBody() {
   const todayRec = Mood.getByDate(today);
   const todayInfo = todayRec ? Mood.moodInfo(todayRec.mood) : null;
 
-  // ===== 今天的心情 =====
+  // ===== 今天的心情（右栏，苹果备忘录纸面） =====
   const todayHtml = `
-    <div class="card">
-      <div class="card-title"><span>今天的心情</span>${todayInfo ? `<span class="sub">已选：${todayInfo.label}</span>` : ''}</div>
+    <div class="card mood-note-card">
+      <div class="card-title"><span>今天的心情</span><span class="sub">${Utils.dateTitle(today)}</span></div>
       ${todayInfo ? '' : `<div class="empty-hint" style="margin-bottom:10px">今天心情怎么样？选一个吧</div>`}
       ${moodPickerHtml(todayInfo ? todayRec.mood : '')}
-      <div class="field" style="margin:12px 0 10px">
-        <label>今天的想法 · 碎碎念</label>
-        <textarea id="mood-note" placeholder="写点什么吧…">${Utils.esc(todayRec ? todayRec.note : '')}</textarea>
-      </div>
+      <label class="mood-paper-label">今天的想法 · 碎碎念</label>
+      <textarea class="mood-paper" id="mood-note" placeholder="写点什么吧…">${Utils.esc(todayRec ? todayRec.note : '')}</textarea>
       <button class="btn" id="mood-note-save">保存想法</button>
     </div>`;
 
@@ -132,7 +130,8 @@ function renderMoodBody() {
   }
   calHtml += `</div></div>`;
 
-  body.innerHTML = todayHtml + calHtml;
+  // 双栏：左心情日历 / 右今天的心情
+  body.innerHTML = `<div class="mood-split">${calHtml}${todayHtml}</div>`;
 
   // 点选情绪 → 立即覆盖保存当天（保留已有想法）
   body.querySelectorAll('.mood-picker .mood-item').forEach((item) => {
@@ -213,10 +212,8 @@ function renderMoodDayBody(dateStr) {
       <div class="card-title"><span>${dateStr === today ? '今天' : dateStr} 的心情</span>${info ? `<span class="sub">已选：${info.label}</span>` : ''}</div>
       ${info ? '' : `<div class="empty-hint" style="margin-bottom:10px">这一天还没有记录，点选一个情绪吧</div>`}
       ${moodPickerHtml(info ? rec.mood : '')}
-      <div class="field" style="margin:12px 0 10px">
-        <label>这天的想法 · 碎碎念</label>
-        <textarea id="mood-day-note" placeholder="写点什么吧…">${Utils.esc(rec ? rec.note : '')}</textarea>
-      </div>
+      <label class="mood-paper-label">这天的想法 · 碎碎念</label>
+      <textarea class="mood-paper" id="mood-day-note" placeholder="写点什么吧…">${Utils.esc(rec ? rec.note : '')}</textarea>
       <div style="display:flex;gap:10px;align-items:center">
         <button class="btn" id="mood-day-save">保存想法</button>
         ${rec ? `<button class="btn danger" id="mood-day-clear">清除该日记录</button>` : ''}

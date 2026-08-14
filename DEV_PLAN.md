@@ -331,6 +331,14 @@ my-life-app/
 - 技术：`Utils.esc()` 新增转义工具（mood 文本渲染防破坏 HTML）；日历 byDate **遍历全部记录不过滤月份**（置灰格也显示其 emoji，与记账月历刻意不同）
 - **验收**：headless Chrome 实测：导航 7 项、首页心情卡+跳转、点选覆盖（仍 1 条）、想法保存/再编辑、日历 42 格 emoji/翻月、点格进详情补记/清除、未来日期提示、返回保留翻月位置、0 JS 报错
 
+### 阶段 16（改版）：每日心情双栏布局（苹果备忘录风）
+用户反馈：首页改为日历在左、今日心情在右；视觉参照**苹果备忘录**（先误说微信备忘录，已更正）。
+- [x] **双栏布局**：`.mood-split` grid `1.5fr 1fr`（左心情日历 / 右今天的心情），`gap:16px` 等高拉伸；`@media (max-width:960px)` 堆叠为单列（日历在上）；`.mood-split .card { margin-top:0 }` 抵消 `.card + .card` 间距
+- [x] **苹果备忘录风**：卡片白底细边（`#e8e6e0`）轻影圆角 12px；日历格微暖灰 `#fafaf8`；今日圈改备忘录黄 `--amber`（scoped 到 `.mood-split`，不影响记账/日程月历的蓝）；情绪选中高亮由 accent 蓝换为备忘录黄（`--amber`/`--amber-soft`，label `#c07a16`）
+- [x] **暖白纸面编辑区**：`.mood-paper` 类（背景 `#fffdf6`、`min-height:240px`、`line-height:1.7`、`resize:none`、focus 加深边框）替代 `.field` 包裹；右卡 `.mood-note-card` flex 纵向使纸面撑满与日历等高；右卡标题 sub 改为当天日期 `Utils.dateTitle(today)`（选中状态由高亮本身表达）；详情页 `#mood-day-note` 同步 `.mood-paper`
+- [x] **交互零改动**：所有绑定/数据逻辑/首页心情卡不动
+- **验收**：headless Chrome 实测：mood-split 两列且右/左 ≈ 1/1.5、左日历右今日、纸面背景 rgb(255,253,246) 且 min-height ≥ 240、选中情绪边框 rgb(240,160,48)、今日圈同为 amber、800px 宽堆叠单列、既有 29 项回归全过、0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）
