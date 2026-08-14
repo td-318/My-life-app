@@ -300,7 +300,7 @@ function fitnessTodayBar(today) {
     calHtml += `
       <div data-fit-day="${d}" style="flex:1;text-align:center;border-radius:8px;padding:6px 0;
         background:${isSelected ? 'var(--accent)' : (trained ? 'var(--green)' : (isToday ? 'var(--border)' : 'transparent'))};
-        color:${isSelected || trained ? '#fff' : 'inherit'};font-size:12px">
+        color:${isSelected || trained ? 'var(--on-accent)' : 'inherit'};font-size:12px">
         ${Utils.weekName(i + 1)}<br>${d.slice(8)}
       </div>`;
   }
@@ -675,8 +675,8 @@ function renderTrendChart(data, maxCal, title, granularity) {
       // 月视图：显示月份名；日视图：显示日期
       let dateLabel = granularity === 'monthly' ? `${+p.date.slice(5,7)}月` : p.date;
       dots += `<g class="trend-point">
-        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--green)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
-        <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)" class="tip-bg"/>
+        <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--green)" stroke="var(--panel)" stroke-width="2" style="cursor:pointer"/>
+        <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none;box-shadow:var(--shadow)" class="tip-bg"/>
         <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${dateLabel} ${p.cal} kcal</text>
         <title>${dateLabel} ${p.cal} kcal</title>
       </g>`;

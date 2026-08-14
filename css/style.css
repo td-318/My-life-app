@@ -1,4 +1,4 @@
-/* ===== 全局变量 ===== */
+/* ===== 全局变量（:root = 苹果白色备忘录，默认主题） ===== */
 :root {
   --bg: #f4f5f7;
   --panel: #ffffff;
@@ -6,6 +6,7 @@
   --text: #2b2f36;
   --text-dim: #8a909a;
   --accent: #4f6ef7;
+  --accent-hover: #3f5be6;
   --accent-soft: #edf0ff;
   --green: #2fbf71;
   --green-soft: #e6f7ee;
@@ -13,11 +14,125 @@
   --red-soft: #fdeaea;
   --amber: #f0a030;
   --amber-soft: #fdf3e3;
+  --amber-text: #c07a16;   /* 压在琥珀浅底上的深字 */
   --purple: #9b59b6;
+  --on-accent: #ffffff;    /* 压在彩色底上的白字/描边 */
+  --field-bg: #ffffff;     /* 输入框背景 */
+  --chip-bg: #ffffff;      /* 标签 chip 背景 */
+  --modal-mask: rgba(15, 20, 35, 0.45);
+  --hairline: rgba(60, 60, 67, 0.08);   /* 苹果发丝线（无边框卡片的 1px 描边） */
+  --hover-shadow: rgba(0, 0, 0, 0.06);
+  /* 侧栏 */
+  --sidebar-bg: #f2f2f4;
+  --sidebar-text: #1d1d1f;
+  --sidebar-dim: #8e8e93;
+  --sidebar-line: rgba(0, 0, 0, 0.08);
+  --nav-hover-bg: rgba(0, 0, 0, 0.04);
+  --nav-active-bg: var(--accent);
+  --nav-active-text: #ffffff;
+  /* 备忘录纸感（心情模块） */
+  --mood-card-bg: #ffffff;
+  --mood-card-border: #e8e6e0;
+  --mood-card-shadow: 0 1px 2px rgba(20, 28, 50, 0.05);
+  --cal-cell-bg: #fafaf8;
+  --paper-bg: #fffdf6;
+  --paper-border: #f0ece0;
+  --paper-focus-bg: #fffef8;
+  --paper-focus-border: #e5dcbc;
+  /* 尺寸与质感 */
   --sidebar-w: 208px;
-  --radius: 10px;
+  --radius: 12px;
+  --radius-btn: 10px;
   --shadow: 0 1px 4px rgba(20, 28, 50, 0.08);
   --shadow-lift: 0 6px 20px rgba(20, 28, 50, 0.12);
+}
+
+/* ===== 主题：苹果简约风夜间黑色（iOS 系统深色层次） ===== */
+:root[data-theme='apple-dark'] {
+  --bg: #000000;
+  --panel: #1c1c1e;
+  --border: #3a3a3c;
+  --text: #ffffff;
+  --text-dim: #8e8e93;
+  --accent: #0a84ff;
+  --accent-hover: #3b9cff;
+  --accent-soft: rgba(10, 132, 255, 0.22);
+  --green: #30d158;
+  --green-soft: rgba(48, 209, 88, 0.16);
+  --red: #ff453a;
+  --red-soft: rgba(255, 69, 58, 0.16);
+  --amber: #ffd60a;
+  --amber-soft: rgba(255, 214, 10, 0.16);
+  --amber-text: #ffd60a;
+  --purple: #bf5af2;
+  --on-accent: #ffffff;
+  --field-bg: #2c2c2e;
+  --chip-bg: #2c2c2e;
+  --modal-mask: rgba(0, 0, 0, 0.55);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hover-shadow: rgba(255, 255, 255, 0.06);
+  --sidebar-bg: #000000;
+  --sidebar-text: #ffffff;
+  --sidebar-dim: #8e8e93;
+  --sidebar-line: rgba(255, 255, 255, 0.1);
+  --nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --nav-active-bg: var(--accent);
+  --nav-active-text: #ffffff;
+  --mood-card-bg: #1c1c1e;
+  --mood-card-border: #2c2c2e;
+  --mood-card-shadow: none;
+  --cal-cell-bg: #2c2c2e;
+  --paper-bg: #26262a;
+  --paper-border: #3a3a3c;
+  --paper-focus-bg: #2e2e32;
+  --paper-focus-border: #48484a;
+  --shadow: none;
+  --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== 主题：Notion 笔记排版风（暖灰中性） ===== */
+:root[data-theme='notion'] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --border: #e9e9e7;
+  --text: #37352f;
+  --text-dim: #787774;
+  --accent: #2383e2;
+  --accent-hover: #1a73c8;
+  --accent-soft: rgba(35, 131, 226, 0.08);
+  --green: #219653;
+  --green-soft: rgba(33, 150, 83, 0.1);
+  --red: #eb5757;
+  --red-soft: rgba(235, 87, 87, 0.1);
+  --amber: #f0a030;
+  --amber-soft: #fdf3e3;
+  --amber-text: #c07a16;
+  --purple: #9b51e0;
+  --on-accent: #ffffff;
+  --field-bg: #ffffff;
+  --chip-bg: #f1f1ef;
+  --modal-mask: rgba(15, 15, 15, 0.4);
+  --hairline: rgba(55, 53, 47, 0.08);
+  --hover-shadow: rgba(55, 53, 47, 0.06);
+  --sidebar-bg: #f7f6f3;
+  --sidebar-text: #37352f;
+  --sidebar-dim: #787774;
+  --sidebar-line: rgba(55, 53, 47, 0.08);
+  --nav-hover-bg: #e9e9e7;
+  --nav-active-bg: #e9e9e7;
+  --nav-active-text: #37352f;
+  --mood-card-bg: #ffffff;
+  --mood-card-border: #e9e9e7;
+  --mood-card-shadow: none;
+  --cal-cell-bg: #fbfbfa;
+  --paper-bg: #fbfbfa;
+  --paper-border: #e9e9e7;
+  --paper-focus-bg: #ffffff;
+  --paper-focus-border: #d3d1cb;
+  --shadow: none;
+  --shadow-lift: 0 2px 12px rgba(0, 0, 0, 0.1);
+  --radius: 6px;
+  --radius-btn: 6px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,26 +153,26 @@ body {
 /* 左侧导航 */
 .sidebar {
   width: var(--sidebar-w);
-  background: #1f2330;
-  color: #cfd4e0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   padding: 18px 12px;
 }
 .app-title {
-  font-size: 18px; font-weight: 700; color: #fff;
+  font-size: 18px; font-weight: 700; color: var(--sidebar-text);
   letter-spacing: 1px; padding: 0 10px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 14px;
+  border-bottom: 1px solid var(--sidebar-line); margin-bottom: 14px;
 }
 .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .nav-item {
-  padding: 11px 14px; border-radius: 8px; cursor: pointer;
+  padding: 11px 14px; border-radius: var(--radius-btn); cursor: pointer;
   font-size: 14px; transition: background .15s; user-select: none;
 }
-.nav-item:hover { background: rgba(255,255,255,0.06); }
-.nav-item.active { background: var(--accent); color: #fff; font-weight: 600; }
-.sidebar-date { font-size: 12px; color: #7f8696; text-align: center; padding-top: 10px; }
+.nav-item:hover { background: var(--nav-hover-bg); }
+.nav-item.active { background: var(--nav-active-bg); color: var(--nav-active-text); font-weight: 600; }
+.sidebar-date { font-size: 12px; color: var(--sidebar-dim); text-align: center; padding-top: 10px; }
 
 /* 右侧主内容区 */
 .main { flex: 1; overflow-y: auto; padding: 22px 26px; }
@@ -88,12 +203,12 @@ body {
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--panel); color: var(--text); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+  border-radius: var(--radius-btn); padding: 8px 14px; font-size: 14px; cursor: pointer;
   transition: all .15s; white-space: nowrap;
 }
 .btn:hover { border-color: var(--accent); color: var(--accent); }
-.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn.primary:hover { background: #3f5be6; color: #fff; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 .btn.danger { color: var(--red); }
 .btn.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
 .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
@@ -104,7 +219,7 @@ body {
 .fab {
   position: fixed; right: 34px; bottom: 34px; z-index: 20;
   width: 54px; height: 54px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-size: 26px; line-height: 1;
+  background: var(--accent); color: var(--on-accent); font-size: 26px; line-height: 1;
   border: none; cursor: pointer; box-shadow: var(--shadow-lift);
   display: flex; align-items: center; justify-content: center;
   transition: transform .15s;
@@ -117,7 +232,7 @@ body {
 .field input[type="text"], .field input[type="number"], .field input[type="date"],
 .field input[type="time"], .field select, .field textarea {
   width: 100%; padding: 8px 10px; border: 1px solid var(--border);
-  border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; color: var(--text);
+  border-radius: 8px; font-size: 14px; font-family: inherit; background: var(--field-bg); color: var(--text);
 }
 .field textarea { min-height: 64px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
@@ -129,7 +244,7 @@ body {
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px;
-  font-size: 13px; cursor: pointer; user-select: none; background: #fff; color: var(--text);
+  font-size: 13px; cursor: pointer; user-select: none; background: var(--chip-bg); color: var(--text);
   transition: all .15s;
 }
 .chip:hover { border-color: var(--accent); }
@@ -141,16 +256,16 @@ body {
 
 /* ===== 弹窗 ===== */
 .modal-mask {
-  position: fixed; inset: 0; background: rgba(15,20,35,0.45);
+  position: fixed; inset: 0; background: var(--modal-mask);
   display: flex; align-items: center; justify-content: center; z-index: 100;
 }
 .modal {
-  background: #fff; border-radius: 14px; box-shadow: var(--shadow-lift);
+  background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow-lift);
   width: 480px; max-width: 92vw; max-height: 88vh; overflow-y: auto;
 }
 .modal-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: #fff;
+  padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel);
 }
 .modal-head h3 { font-size: 16px; font-weight: 700; }
 .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-dim); line-height: 1; }
@@ -158,15 +273,15 @@ body {
 .modal-body { padding: 18px 20px; }
 .modal-foot {
   padding: 12px 20px; border-top: 1px solid var(--border);
-  display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: #fff;
+  display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--panel);
 }
 
 /* ===== 时间轴（首页 / 今日日程，苹果风格事件条） ===== */
 .timeline { display: flex; flex-direction: column; gap: 10px; }
 .ts-item {
   display: flex; gap: 10px; align-items: stretch;
-  background: var(--panel); box-shadow: 0 0 0 1px rgba(60,60,67,0.08);
-  border-radius: 10px; padding: 10px 12px; cursor: pointer;
+  background: var(--panel); box-shadow: 0 0 0 1px var(--hairline);
+  border-radius: var(--radius); padding: 10px 12px; cursor: pointer;
   transition: background .15s;
 }
 /* 左侧彩色条 */
@@ -181,7 +296,7 @@ body {
   margin-left: 6px; vertical-align: 1px;
 }
 .ts-tag.course { background: var(--accent-soft); color: var(--accent); }
-.ts-tag.temp { background: var(--amber-soft); color: #c07a16; }
+.ts-tag.temp { background: var(--amber-soft); color: var(--amber-text); }
 .ts-tag.workout { background: var(--green-soft); color: var(--green); }
 .ts-title { font-size: 14px; font-weight: 600; line-height: 1.3; }
 .ts-note { font-size: 12px; color: var(--text-dim); }
@@ -225,7 +340,7 @@ body {
 }
 .cal-head { font-weight: 700; text-align: center; font-size: 13px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
 .cal-cell {
-  position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
   min-height: 76px; padding: 6px; cursor: pointer; transition: border-color .15s;
   display: flex; flex-direction: column; gap: 4px; overflow: hidden;
 }
@@ -234,7 +349,7 @@ body {
 .cal-cell.today { border-color: var(--accent); }
 .cal-date { font-size: 13px; font-weight: 600; line-height: 1; }
 .cal-cell.today .cal-date {
-  width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
   display: flex; align-items: center; justify-content: center; font-size: 12px;
 }
 .cal-bars { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
@@ -268,7 +383,7 @@ body {
 /* ===== 课表网格 ===== */
 .week-grid { display: grid; grid-template-columns: 44px repeat(7, 1fr); gap: 6px; }
 .wg-cell {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
   min-height: 64px; padding: 6px; cursor: pointer; transition: border-color .15s;
   display: flex; flex-direction: column; gap: 4px; overflow: hidden;
 }
@@ -294,9 +409,9 @@ body {
 .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .tabs .tab {
   padding: 6px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
-  border: 1px solid var(--border); background: #fff; color: var(--text-dim); user-select: none;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text-dim); user-select: none;
 }
-.tabs .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.tabs .tab.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 
 /* ===== 作品卡片（追番） ===== */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
@@ -311,10 +426,10 @@ body {
 .rank-list { display: flex; flex-direction: column; gap: 6px; }
 .rank-item {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel);
   cursor: grab; transition: border-color .15s, box-shadow .15s;
 }
-.rank-item:hover { border-color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.rank-item:hover { border-color: var(--accent); box-shadow: 0 1px 4px var(--hover-shadow); }
 .rank-item.rank-top3 {
   border-color: var(--amber); background: var(--amber-soft);
   box-shadow: 0 0 0 1px var(--amber);
@@ -357,7 +472,7 @@ body {
 .flow-underline { margin-top: 6px; font-size: 12px; color: var(--text-dim); }
 
 /* 搜索框 */
-.search { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-family: inherit; }
+.search { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; width: 220px; font-family: inherit; background: var(--field-bg); color: var(--text); }
 .search:focus { outline: none; border-color: var(--accent); }
 
 /* 盈亏色 */
@@ -373,11 +488,11 @@ body {
 .ht-chip {
   position: relative; flex: 0 0 auto; width: 208px;
   display: flex; gap: 10px; align-items: stretch;
-  padding: 10px 12px; border-radius: 10px;
-  background: var(--panel); box-shadow: 0 0 0 1px rgba(60,60,67,0.08);
+  padding: 10px 12px; border-radius: var(--radius);
+  background: var(--panel); box-shadow: 0 0 0 1px var(--hairline);
   cursor: pointer; transition: transform .12s, box-shadow .12s, background .15s;
 }
-.ht-chip:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(60,60,67,0.08), var(--shadow); }
+.ht-chip:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--hairline), var(--shadow); }
 /* 左侧彩色条（按类型） */
 .ht-bar { width: 3px; border-radius: 2px; align-self: stretch; flex-shrink: 0; }
 .ht-bar.course { background: var(--accent); }
@@ -390,7 +505,7 @@ body {
   margin-left: 6px; vertical-align: 1px;
 }
 .ht-tag.course { background: var(--accent-soft); color: var(--accent); }
-.ht-tag.temp { background: var(--amber-soft); color: #c07a16; }
+.ht-tag.temp { background: var(--amber-soft); color: var(--amber-text); }
 .ht-tag.workout { background: var(--green-soft); color: var(--green); }
 .ht-title { font-size: 14px; font-weight: 600; line-height: 1.3; }
 .ht-note { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
@@ -456,15 +571,15 @@ body {
 /* ===== 每日心情 ===== */
 .mood-picker { display: flex; flex-wrap: wrap; gap: 12px; }
 .mood-item {
-  width: 72px; padding: 10px 6px 8px; border: 1px solid var(--border); border-radius: 10px;
-  background: #fff; cursor: pointer; text-align: center; transition: all .15s; user-select: none;
+  width: 72px; padding: 10px 6px 8px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--panel); cursor: pointer; text-align: center; transition: all .15s; user-select: none;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .mood-item:hover { border-color: var(--amber); }
 .mood-item.selected { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 1px var(--amber); }
 .mood-emoji { font-size: 28px; line-height: 1; }
 .mood-label { font-size: 12px; color: var(--text-dim); }
-.mood-item.selected .mood-label { color: #c07a16; font-weight: 600; }
+.mood-item.selected .mood-label { color: var(--amber-text); font-weight: 600; }
 /* 心情日历格子里的 emoji */
 .cal-mood { font-size: 20px; line-height: 1.2; }
 /* 首页今日心情卡（整行） */
@@ -481,16 +596,41 @@ body {
 .mood-split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: stretch; }
 .mood-split .card { margin-top: 0; } /* 抵消 .card + .card 的 16px，防右栏下沉 */
 @media (max-width: 960px) { .mood-split { grid-template-columns: 1fr; } } /* 窄屏堆叠，日历在上 */
-.mood-split .card { background: #fff; border-radius: 12px; border: 1px solid #e8e6e0; box-shadow: 0 1px 2px rgba(20,28,50,.05); }
-.mood-split .cal-cell { background: #fafaf8; } /* 微暖灰格，呼应纸感 */
+.mood-split .card { background: var(--mood-card-bg); border-radius: var(--radius); border: 1px solid var(--mood-card-border); box-shadow: var(--mood-card-shadow); }
+.mood-split .cal-cell { background: var(--cal-cell-bg); } /* 微暖灰格，呼应纸感 */
 .mood-split .cal-cell.today .cal-date { background: var(--amber); } /* 今日圈改备忘录黄（仅本模块） */
 /* 阶段 17：当前查看的那天琥珀色高亮（与今日圆圈叠加区分） */
 .mood-split .cal-cell.sel { background: var(--amber-soft); box-shadow: inset 0 0 0 2px var(--amber); }
 .mood-note-card { display: flex; flex-direction: column; } /* 纸面撑满右栏，与日历等高 */
 .mood-paper-label { font-size: 13px; color: var(--text-dim); margin: 14px 0 5px; }
 .mood-paper {
-  flex: 1; min-height: 240px; background: #fffdf6; border: 1px solid #f0ece0;
-  border-radius: 10px; padding: 14px; font-size: 15px; line-height: 1.7;
+  flex: 1; min-height: 240px; background: var(--paper-bg); border: 1px solid var(--paper-border);
+  border-radius: var(--radius); padding: 14px; font-size: 15px; line-height: 1.7;
   resize: none; font-family: inherit; color: var(--text);
 }
-.mood-paper:focus { outline: none; border-color: #e5dcbc; background: #fffef8; }
+.mood-paper:focus { outline: none; border-color: var(--paper-focus-border); background: var(--paper-focus-bg); }
+
+/* ===== 阶段 18：主题切换菜单（首页右上角） ===== */
+.home-settings { position: relative; }
+.theme-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; min-width: 200px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-lift); padding: 6px;
+}
+.theme-item {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+  border-radius: calc(var(--radius) - 4px); cursor: pointer; font-size: 14px; user-select: none;
+}
+.theme-item:hover { background: var(--nav-hover-bg); }
+.theme-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.theme-check { margin-left: auto; font-size: 12px; color: var(--accent); font-weight: 700; }
+
+/* ===== Notion 质感覆写（按钮改浅灰底黑字） ===== */
+:root[data-theme='notion'] .btn { background: #efefed; border: none; color: #37352f; }
+:root[data-theme='notion'] .btn:hover { background: #e3e2de; color: #37352f; }
+:root[data-theme='notion'] .btn.primary { background: #2383e2; color: #ffffff; }
+:root[data-theme='notion'] .btn.primary:hover { background: #1a73c8; color: #ffffff; }
+:root[data-theme='notion'] .btn.ghost { background: transparent; }
+:root[data-theme='notion'] .btn.ghost:hover { color: var(--accent); }
+:root[data-theme='notion'] .btn.danger { color: var(--red); background: transparent; border: none; }
+:root[data-theme='notion'] .btn.danger:hover { background: var(--red-soft); color: var(--red); }

@@ -347,6 +347,15 @@ my-life-app/
 - [x] **需求变更同步**：PRD 5.6 删除「可清除该天记录（二次确认）」，§10 验收同步改
 - **验收**：headless Chrome 实测：点 08-05 不跳页（无「← 返回」）、右栏标题含日期、picker 预填 happy、换 anxious 就地保存；右栏无清除按钮；.cal-cell.sel 仅所选格且环含 rgb(240,160,48)；点今天格子回「今天的心情」；点未来 08-20 右栏提示且无 picker/纸面；翻月后右栏仍停留选中天；其余回归全过、0 JS 报错
 
+### 阶段 18（改版）：全站主题切换 —— 苹果白备忘录 / 苹果夜间黑 / Notion
+用户提出：保持排版与功能，只改配色与卡片质感（苹果式设计），首页右上角加设置按钮切换三套风格，选择需本地持久化。已确认：Notion 强调色浅蓝 #2383E2；夜间黑底 + 深灰卡片分层（iOS 深色）；圆角/阴影/按钮质感随主题变。
+- [x] **主题架构**：`:root` 扩展语义变量（`--on-accent`/`--field-bg`/`--chip-bg`/`--modal-mask`/`--hairline`/`--amber-text`/`--hover-shadow`/`--accent-hover`/`--radius-btn`/备忘录纸感组/侧栏组）；`data-theme` 挂在 `<html>`；新建 `js/theme.js`（`THEMES` 三 key + `Theme.apply`/`menuHtml`，脚本尾部自执行，utils.js 后加载）；index.html `<head>` 防闪白内联脚本
+- [x] **三套主题值**：`apple-light` = 现状色值（保持原观感）；`apple-dark` = 黑底 #000 / 卡片 #1c1c1e / 输入 #2c2c2e / accent #0a84ff；`notion` = 白底暖灰 / 圆角 6px / 无阴影 / 按钮浅灰底黑字（primary 仍 #2383e2 白字）
+- [x] **质感随主题**：卡片/弹窗/日历格圆角、阴影、按钮、心情纸面全部走 var()；Notion 主题块内按钮覆写（`.btn` 浅灰底黑字无边框）
+- [x] **JS 颜色替换**：SVG `stroke="#fff"`→`stroke="var(--panel)"`（finance×2/diet/fitness 共 4 处）、`color:#fff`→`var(--on-accent)`（anime 徽章、fitness 周条）、fitness tooltip 内联阴影→`var(--shadow)`、finance 饼图调色板去重 `#9b59b6`（与 var(--purple) 重复）
+- [x] **首页设置按钮**：page-head 右上 `#theme-btn`（⚙️ 主题）+ 下拉 `.theme-menu`（色点+名称+当前 ✓）；document 级委托绑定（home.js 加载时挂一次）：点按钮开合、点项应用+刷新菜单+收起、点外部/Esc 收起
+- **验收**：headless Chrome 实测：新 profile 默认 apple-light 且 body bg rgb(244,245,247)；切苹果黑 → data-theme=apple-dark、body rgb(0,0,0)、.card rgb(28,28,30)、mood 纸面 rgb(38,38,42)；**刷新后仍 apple-dark**（持久化+FOUC）；切 Notion → body 白、.card 圆角 6px、nav-active bg rgb(233,233,231) 文字 rgb(55,53,47)、.btn.primary rgb(35,131,226)；切回苹果白恢复正常；mood-test 40 项 + fin-v2-test 48 项回归全过、0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

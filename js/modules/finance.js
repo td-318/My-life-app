@@ -115,7 +115,7 @@ function getFinanceMonth(dateStr) {
 
 /** 分类支出饼图 + 图例（首页统计卡 / 当日消费页共用）。catRows 为 [categoryId, 支出额] 已排序数组；size 为 SVG 边长（首页 240，当日页 340） */
 function buildPieHtml(catRows, totalExpense, categories, size = 240) {
-  const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#9b59b6', '#2ecc71', '#e74c3c'];
+  const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#2ecc71', '#e74c3c'];
   const legendFs = size > 280 ? 14 : 13;
   const cx = 120, cy = 120, r = 90;
   let pieSlices = '';
@@ -133,7 +133,7 @@ function buildPieHtml(catRows, totalExpense, categories, size = 240) {
     const y2 = cy + r * Math.sin(endRad);
     const largeArc = pct > 0.5 ? 1 : 0;
     const color = colors[idx % colors.length];
-    pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+    pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="var(--panel)" stroke-width="1.5"/>`;
   });
   let html = `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
   html += `<svg width="${size}" height="${size}" viewBox="0 0 240 240">${pieSlices}</svg>`;
@@ -950,7 +950,7 @@ function renderTrendChart(body) {
     if (p.cal > 0) {
       const label = p.date.slice(0, 7) + ' ¥' + Math.round(p.cal);
       dots += `<g class="trend-point">
-        <circle cx="${p.x}" cy="${p.y}" r="${isCenter ? 5 : 4}" fill="${isCenter ? 'var(--accent)' : 'var(--red)'}" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+        <circle cx="${p.x}" cy="${p.y}" r="${isCenter ? 5 : 4}" fill="${isCenter ? 'var(--accent)' : 'var(--red)'}" stroke="var(--panel)" stroke-width="2" style="cursor:pointer"/>
         <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none" class="tip-bg"/>
         <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${label}</text>
         <title>${label}</title>

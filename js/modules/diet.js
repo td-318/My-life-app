@@ -234,7 +234,7 @@ function drawWeightLine(weights) {
   weights.forEach((w, i) => {
     const p = pt(i);
     circles += `<g class="trend-point">
-      <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2" style="cursor:pointer"/>
+      <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" style="cursor:pointer"/>
       <rect x="${p.x - 60}" y="${p.y - 34}" width="120" height="28" rx="6" fill="var(--panel)" stroke="var(--border)" stroke-width="1" style="opacity:0;pointer-events:none" class="tip-bg"/>
       <text x="${p.x}" y="${p.y - 16}" text-anchor="middle" font-size="12" fill="var(--text)" font-weight="600" style="opacity:0;pointer-events:none" class="tip-text">${w.date} ${w.weight} kg</text>
       <title>${w.date} ${w.weight} kg</title>

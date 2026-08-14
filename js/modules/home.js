@@ -9,6 +9,10 @@ function renderHome() {
   main.innerHTML = `
     <div class="page-head">
       <div class="page-title">首页总览</div>
+      <div class="home-settings">
+        <button class="btn small" id="theme-btn">⚙️ 主题</button>
+        <div class="theme-menu" id="theme-menu" style="display:none;">${Theme.menuHtml()}</div>
+      </div>
     </div>
     ${renderTodayCard()}
     ${renderMoodQuickCard()}
@@ -41,6 +45,37 @@ function renderHome() {
   // 今日待办卡片事件
   renderHomeTodoCard().bind(main);
 }
+
+/* ---------- 右上角主题切换（事件在脚本加载时挂一次，委托处理，renderHome 重建 DOM 后仍有效） ---------- */
+(function bindThemeMenu() {
+  document.addEventListener('click', (e) => {
+    // 开合菜单
+    if (e.target.closest('#theme-btn')) {
+      const menu = document.getElementById('theme-menu');
+      if (menu) menu.style.display = menu.style.display === 'none' ? '' : 'none';
+      return;
+    }
+    // 选主题 → 应用 + 刷新勾选 + 收起
+    const item = e.target.closest('.theme-item');
+    if (item) {
+      Theme.apply(item.getAttribute('data-theme-key'));
+      const menu = document.getElementById('theme-menu');
+      if (menu) { menu.innerHTML = Theme.menuHtml(); menu.style.display = 'none'; }
+      return;
+    }
+    // 点菜单外收起
+    if (!e.target.closest('.home-settings')) {
+      const menu = document.getElementById('theme-menu');
+      if (menu) menu.style.display = 'none';
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const menu = document.getElementById('theme-menu');
+      if (menu) menu.style.display = 'none';
+    }
+  });
+})();
 
 /* ---------- 首页四张小卡片 ---------- */
 /* 今日摄入（圆环） */

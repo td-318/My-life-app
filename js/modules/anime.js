@@ -139,7 +139,7 @@ function renderAnimeCards() {
     html = `<div class="card-grid">`;
     list.forEach((i) => {
       const updateBadge = Anime.hasUpdate(i)
-        ? `<span style="font-size:11px;color:#fff;background:var(--green);padding:2px 7px;border-radius:999px">有更新可看</span>`
+        ? `<span style="font-size:11px;color:var(--on-accent);background:var(--green);padding:2px 7px;border-radius:999px">有更新可看</span>`
         : '';
       let stars = '';
       if (i.rating) stars = `<span class="stars">${'★'.repeat(i.rating)}${'☆'.repeat(10 - i.rating)}</span> <span style="font-size:12px;color:var(--text-dim)">${i.rating}分</span>`;

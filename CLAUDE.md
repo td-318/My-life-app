@@ -27,6 +27,7 @@
 - 阶段 15：每日心情模块（第 7 导航项 `data-module="mood"`，mood.js 在 todo.js 后 home.js 前加载）；`mood_records` **每日最多一条**（upsert 点选覆盖）；`MOODS` 常量六选一 key/emoji：happy😄 sad😢 anxious😰 bored😑 busy😫 angry😡；**未来日期不可记**（右栏提示）；日历格 emoji **遍历全部记录不过滤月份**（置灰格也显示，与记账月历不同）；首页时间轴与 2×2 四卡之间有整行「今日心情」卡（必须带 `summary-card` 类才能命中 home.js 点击代理）；`Utils.esc()` 为 mood 文本渲染新增
 - 阶段 16：心情模块首页双栏（`.mood-split` 1.5fr/1fr 左心情日历右今天的心情，960px 以下堆叠）；苹果备忘录风：选中情绪与今日圈为备忘录黄 `--amber`（`.mood-item.selected` 全局 + `.mood-split .cal-cell.today .cal-date` scoped，不污染其他月历的蓝）、想法区为暖白纸面 `.mood-paper`（flex:1 撑满右栏与日历等高）；`.mood-split .card { margin-top:0 }` 抵消 `.card + .card` 间距
 - 阶段 17：点日历格子**不跳页**，右栏就地切换为那天的记录（`moodSelDate` 状态，'' = 今天，详情页已整体删除）；回今天 = 点日历里今天的格子（无按钮）；未来日期右栏只显示「未来的心情…」提示、无选择器/纸面/保存按钮；「清除该日记录」UI 已移除（`Mood.removeDate` API 保留未用，PRD 同步删了清除需求）；`.cal-cell.sel` 琥珀色高亮（浅黄底 + inset 环）可与今日圆圈叠加；右栏标题：今天 =「今天的心情」+ 日期 sub，其他天 =「`Utils.dateTitle(selDate)` 的心情」；翻月与右栏选中日互相独立
+- 阶段 18：全站主题切换。`THEMES` 三 key：`apple-light`（默认，=现状色值）/ `apple-dark` / `notion`；`data-theme` 挂在 `<html>`，三套变量分别定义在 style.css 的 `:root` 与 `:root[data-theme='apple-dark'|'notion']` 块；index.html `<head>` 有防闪白内联脚本（读 `app_theme` 先挂属性）；`js/theme.js` 在 utils.js 后加载、脚本尾部自执行 `Theme.init()`；主题菜单（⚙️ 按钮 + `.theme-menu`）**仅在首页** page-head 右上角，document 级委托绑定在 home.js 加载时挂一次；JS 侧颜色全是 `var(--xxx)` 字符串、无颜色判断（finance 饼图 4 个裸 hex 为图表分类色，深浅底均可用）
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
@@ -49,5 +50,6 @@
 - `finance_budgets`：分类月度预算 `{categoryId, monthlyLimit}`
 - `todo_items`：今日待办 `{date, title, done, note?, createdAt}`
 - `mood_records`：每日心情 `{date, mood('happy'|'sad'|'anxious'|'bored'|'busy'|'angry'), note, createdAt}`（每天最多一条，upsert 覆盖）
+- `app_theme`：全局主题 `'apple-light' | 'apple-dark' | 'notion'`（html data-theme 换 CSS 变量，首页右上角 ⚙️ 切换，JSON 字符串存储）
 
 以上信息均已由项目 `PRD.md` + `DEV_PLAN.md` + 源码 + git 历史承载；此文件只做**入口与不变量摘要**，避免与源码重复而漂移。
