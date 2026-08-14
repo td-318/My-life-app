@@ -5,12 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>我的生活</title>
   <link rel="stylesheet" href="css/style.css">
-  <!-- 防闪白：渲染前先按上次选择的主题给 <html> 挂 data-theme -->
+  <!-- 防闪白：渲染前先按上次选择的主题给 <html> 挂 data-theme；自定义主题再叠内联变量覆盖 -->
   <script>
     (function () {
       var t = 'apple-light';
       try { var raw = localStorage.getItem('app_theme'); if (raw) t = JSON.parse(raw) || t; } catch (e) {}
-      document.documentElement.setAttribute('data-theme', t);
+      if (t === 'custom') {
+        var base = 'apple-light', colors = null;
+        try {
+          var rawC = localStorage.getItem('app_custom_theme');
+          if (rawC) {
+            var c = JSON.parse(rawC) || {};
+            base = c.base || 'apple-light';
+            colors = c.colors || null;
+          }
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', base);
+        if (colors) for (var k in colors) document.documentElement.style.setProperty(k, colors[k]);
+      } else {
+        document.documentElement.setAttribute('data-theme', t);
+      }
     })();
   </script>
 </head>

@@ -39,6 +39,7 @@
 - 阶段 27：首页「今日运动」卡由「本周训练天数/最近训练」改为**当日消耗量圆环**（与「今日摄入」卡同款 `summary-card-ring` + `Utils.ringSVG`）。新增 `Fitness.getDayCalories(dateStr)`（某日 `fitness_records` 的 `calories` 之和）；home.js `renderFitnessQuickCard` 显示 `dayCal` 居中大数字、`/ goalCal kcal`（目标来自 `fitness_goals[今天]`，无目标则显示 `kcal`），圆环进度 `dayCal/goalCal`、超目标变 `var(--green)`（健身「超额=好」语义，与饮食「超额=红」相反，故不用 `.diet-ring-num.over` 红色类、用内联 green）；无目标也无消耗时空态引导。`getWeeklyFitnessSummary` 已无调用方（保留未删）
 - 阶段 28：首页四卡顺序由 待办→摄入→开销→运动 改为 待办→摄入→运动→开销（「今日开销」与「今日运动」对调，home.js `renderHome` 仅改两行调用顺序，无逻辑变化）
 - 阶段 29：首页四小卡标题放大（`.home-quick-grid .summary-card .sc-head` 13→15px，scoped 不误伤今日心情标题）+ 今日开销卡内部放大（`.sc-main` 24→28px，`.sc-main` 仅今日开销用；`.summary-card[data-module="finance"] .sc-sub` 12→14px）
+- 阶段 30：自定义主题编辑器。`app_theme` 增 `'custom'`，新增 `app_custom_theme` = `{base, colors}`（6 核心色 + accent 派生 3 色 + base≠notion 时 nav-active-text）。应用=设 `data-theme=base`（未编辑次级变量取自 base 块）+ 内联 `setProperty` 覆盖 colors（内联优先级高）；`--nav-active-bg: var(--accent)` 随覆盖自动跟随，notion 浅灰底不跟 accent 故不覆盖 nav 文字。**派生逻辑只在 theme.js `computeColors`（保存时）一处**，防闪白脚本与 `apply` 只照抄 colors 无颜色计算；颜色工具全挂 `Theme` 对象不新增顶层全局名（阶段 20 教训）。编辑器经首页主题菜单「🎨 自定义主题…」打开（`data-act="theme-custom"` 委托分支在 `.theme-item` 前），Modal 内底色三 chip + 6 行 color+hex 双向同步 + 实时预览（`previewCustom` 不落库）+ 恢复默认；保存落库并 `apply('custom')`，取消 `apply(prevKey)` 还原。`apply` 末尾 `refreshMenu()` 刷新首页主题菜单勾选
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
@@ -61,6 +62,7 @@
 - `finance_budgets`：分类月度预算 `{categoryId, monthlyLimit}`
 - `todo_items`：今日待办 `{date, title, done, note?, createdAt}`
 - `mood_records`：每日心情 `{date, mood('happy'|'sad'|'anxious'|'bored'|'busy'|'angry'), note, createdAt}`（每天最多一条，upsert 覆盖）
-- `app_theme`：全局主题 `'apple-light' | 'apple-dark' | 'notion'`（html data-theme 换 CSS 变量，首页右上角 ⚙️ 切换，JSON 字符串存储）
+- `app_theme`：全局主题 `'apple-light' | 'apple-dark' | 'notion' | 'custom'`（html data-theme 换 CSS 变量，首页右上角 ⚙️ 切换，JSON 字符串存储）
+- `app_custom_theme`：「我的主题」`{ base: 'apple-light'|'apple-dark'|'notion', colors: {'--bg'/'--panel'/'--border'/'--text'/'--text-dim'/'--accent' 6 核心 + '--accent-hover'/'--accent-soft'/'--on-accent' 派生 + base≠notion 时 '--nav-active-text'} }`（阶段 30；应用=设 data-theme=base 再内联 setProperty 覆盖 colors，colors 保存时一次算好，防闪白/apply 只照抄）
 
 以上信息均已由项目 `PRD.md` + `DEV_PLAN.md` + 源码 + git 历史承载；此文件只做**入口与不变量摘要**，避免与源码重复而漂移。

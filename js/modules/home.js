@@ -55,12 +55,19 @@ function renderHome() {
       if (menu) menu.style.display = menu.style.display === 'none' ? '' : 'none';
       return;
     }
-    // 选主题 → 应用 + 刷新勾选 + 收起
+    // 打开自定义主题编辑器 → 收起菜单
+    if (e.target.closest('[data-act="theme-custom"]')) {
+      const menu = document.getElementById('theme-menu');
+      if (menu) menu.style.display = 'none';
+      Theme.openEditor();
+      return;
+    }
+    // 选主题 → 应用（apply 内部会刷新菜单）+ 收起
     const item = e.target.closest('.theme-item');
     if (item) {
       Theme.apply(item.getAttribute('data-theme-key'));
       const menu = document.getElementById('theme-menu');
-      if (menu) { menu.innerHTML = Theme.menuHtml(); menu.style.display = 'none'; }
+      if (menu) menu.style.display = 'none';
       return;
     }
     // 点菜单外收起

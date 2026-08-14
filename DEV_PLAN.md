@@ -434,6 +434,16 @@ my-life-app/
 - [x] **style.css**：`.sc-main` 24px→28px（今日开销金额，`.sc-main` 仅该卡用）；新增 `.home-quick-grid .summary-card .sc-head { font-size:15px }`（四小卡标题 13→15px，scoped 不误伤今日心情标题）；新增 `.summary-card[data-module="finance"] .sc-sub { font-size:14px }`（今日开销副文案 12→14px）
 - **验收**：stage29-test 全过（字号断言 + 今日心情标题仍 13px 未误伤）
 
+### 阶段 30（功能）：自定义主题编辑器 —— 完整主题风格颜色自定义
+用户要求「自定义主题风格颜色」，经方案询问选定「完整主题编辑器」：面板逐项调核心颜色，保存为「我的主题」并持久化。
+- [x] **数据模型**：`app_theme` 允许值扩展 `'custom'`；新增 `app_custom_theme` = `{ base: 'apple-light'|'apple-dark'|'notion', colors: { '--bg'…'--accent' 6 核心 + '--accent-hover'/'--accent-soft'/'--on-accent' 3 派生 + base≠notion 时的 '--nav-active-text' } }`
+- [x] **应用机制**：`<html data-theme>` 设为 base（未编辑次级变量取自 base 块）+ 内联 `setProperty` 覆盖 colors（内联优先级高于样式表）；`--nav-active-bg: var(--accent)` 随 accent 覆盖自动跟随
+- [x] **theme.js**：新增颜色工具（hexToRgb/rgbToHex/luminance/darken/contrastOn/toHex，全挂 Theme 对象不占全局名）；`apply(key)` 支持 custom（读 app_custom_theme 设 base + 内联覆盖，非 custom 先 clearCustomOverrides）；`computeColors(base, six)` 保存时一次算派生色（accent-hover ×0.82 / accent-soft rgba(·,0.14) / on-accent 亮度≥0.5 深字否则白字 / nav-active-text 仅 base≠notion）；`previewCustom` 实时预览（不改 key/不落库）；`openEditor` 弹 Modal（底色三 chip + 6 行颜色+hex 双向同步 + 恢复默认）；`menuHtml` 追加分隔线 +「我的主题」项（已保存时）+「🎨 自定义主题…」入口
+- [x] **index.html 防闪白**：head 内联脚本读 app_theme 若为 custom 再读 app_custom_theme，设 base + 逐项 setProperty，打开瞬间无闪白
+- [x] **home.js**：`bindThemeMenu` 委托新增 `data-act="theme-custom"` 分支（收起菜单 + `Theme.openEditor()`），放在 `.theme-item` 分支前（编辑器项无 data-theme-key）
+- [x] **style.css**：新增 `.theme-sep`/`.theme-dot-rainbow`/编辑器行与底色 chip 样式（阶段 30 块）
+- **验收**：stage30-test 全过（持久化+无闪白 / 编辑器保存 / 取消还原 / 恢复默认 / base=notion 不覆盖 nav）+ theme-test 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

@@ -633,6 +633,34 @@ body {
 .theme-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 .theme-check { margin-left: auto; font-size: 12px; color: var(--accent); font-weight: 700; }
 
+/* ===== 阶段 30：自定义主题编辑器 ===== */
+.theme-sep { height: 1px; margin: 5px 6px; background: var(--border); }
+.theme-dot-rainbow { background: conic-gradient(#ff6b6b, #ffd93d, #6bcb77, #4d96ff, #9b5de5, #ff6b6b); }
+.theme-editor { display: flex; flex-direction: column; gap: 10px; }
+.theme-editor-label { font-size: 12px; color: var(--text-dim); }
+.theme-editor-base { display: flex; gap: 8px; flex-wrap: wrap; }
+.theme-base-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px;
+  font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius-btn);
+  background: var(--panel); color: var(--text); cursor: pointer; user-select: none;
+}
+.theme-base-chip:hover { border-color: var(--accent); }
+.theme-base-chip.on { background: var(--accent-soft); border-color: var(--accent); }
+.theme-editor-row {
+  display: grid; grid-template-columns: 72px 44px 1fr; align-items: center; gap: 10px;
+}
+.theme-editor-row label { font-size: 13px; color: var(--text); }
+.theme-color-input {
+  width: 44px; height: 30px; padding: 0; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--panel); cursor: pointer;
+}
+.theme-hex-input {
+  width: 100%; padding: 6px 9px; font-size: 13px; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--field-bg); color: var(--text);
+}
+.theme-hex-input:focus { outline: none; border-color: var(--accent); }
+.theme-reset { align-self: flex-start; margin-top: 2px; }
+
 /* ===== Notion 质感覆写（按钮改浅灰底黑字） ===== */
 :root[data-theme='notion'] .btn { background: #efefed; border: none; color: #37352f; }
 :root[data-theme='notion'] .btn:hover { background: #e3e2de; color: #37352f; }
