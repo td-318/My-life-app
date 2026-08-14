@@ -429,6 +429,11 @@ my-life-app/
 - [x] **PRD 同步**：首页结构四卡顺序与验收清单顺序同步对调
 - **验收**：DOM 顺序断言 + 回归全绿
 
+### 阶段 29（微调）：首页四小卡标题与今日开销内部字体放大
+用户要求首页四小卡标题字体大一点、今日开销卡内部字体也大一点。
+- [x] **style.css**：`.sc-main` 24px→28px（今日开销金额，`.sc-main` 仅该卡用）；新增 `.home-quick-grid .summary-card .sc-head { font-size:15px }`（四小卡标题 13→15px，scoped 不误伤今日心情标题）；新增 `.summary-card[data-module="finance"] .sc-sub { font-size:14px }`（今日开销副文案 12→14px）
+- **验收**：stage29-test 全过（字号断言 + 今日心情标题仍 13px 未误伤）
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

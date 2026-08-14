@@ -38,6 +38,7 @@
 - 阶段 26：追番新增「已看完」作品不显示卡片 = 评分越界崩溃。评分输入 `type="number" max="10"` 但保存直接读 `.value` 不校验，>10 时卡片星级 `'☆'.repeat(10-rating)` 抛 `RangeError` 在 renderAnimeCards 的 forEach 里、早于 `body.innerHTML` 赋值 → `#anime-body` 空、0 卡片、界面无提示。修复：保存校验 1-10（越界 alert 拦截）+ 渲染星级钳制 `Math.min(10,Math.max(1,Math.round(Number(r)||0)))`（防历史脏数据）+ FAB 新增前重置四类筛选（`animeFilter`/`animeTypeFilter`/`animeRatingFilter`/`animeSearch`，原来只重置状态，类型/评分/搜索残留会隐藏新项）
 - 阶段 27：首页「今日运动」卡由「本周训练天数/最近训练」改为**当日消耗量圆环**（与「今日摄入」卡同款 `summary-card-ring` + `Utils.ringSVG`）。新增 `Fitness.getDayCalories(dateStr)`（某日 `fitness_records` 的 `calories` 之和）；home.js `renderFitnessQuickCard` 显示 `dayCal` 居中大数字、`/ goalCal kcal`（目标来自 `fitness_goals[今天]`，无目标则显示 `kcal`），圆环进度 `dayCal/goalCal`、超目标变 `var(--green)`（健身「超额=好」语义，与饮食「超额=红」相反，故不用 `.diet-ring-num.over` 红色类、用内联 green）；无目标也无消耗时空态引导。`getWeeklyFitnessSummary` 已无调用方（保留未删）
 - 阶段 28：首页四卡顺序由 待办→摄入→开销→运动 改为 待办→摄入→运动→开销（「今日开销」与「今日运动」对调，home.js `renderHome` 仅改两行调用顺序，无逻辑变化）
+- 阶段 29：首页四小卡标题放大（`.home-quick-grid .summary-card .sc-head` 13→15px，scoped 不误伤今日心情标题）+ 今日开销卡内部放大（`.sc-main` 24→28px，`.sc-main` 仅今日开销用；`.summary-card[data-module="finance"] .sc-sub` 12→14px）
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：

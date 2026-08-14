@@ -319,8 +319,12 @@ body {
 .summary-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .summary-card .sc-head { font-size: 13px; color: var(--text-dim); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .summary-card .sc-dot { width: 8px; height: 8px; border-radius: 50%; }
-.summary-card .sc-main { font-size: 24px; font-weight: 700; }
+.summary-card .sc-main { font-size: 28px; font-weight: 700; }
 .summary-card .sc-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+/* 首页四小卡标题放大（阶段 29） */
+.home-quick-grid .summary-card .sc-head { font-size: 15px; }
+/* 今日开销卡内部文字放大（阶段 29） */
+.summary-card[data-module="finance"] .sc-sub { font-size: 14px; }
 .empty-hint { color: var(--text-dim); font-size: 13px; }
 .empty-hint.big { font-size: 15px; text-align: center; padding: 50px 20px; color: var(--text-dim); }
 
