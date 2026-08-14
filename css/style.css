@@ -252,6 +252,12 @@ body {
 .trend-point { cursor: pointer; }
 .cal-more { font-size: 10px; color: var(--text-dim); margin-left: 2px; align-self: center; }
 
+/* ===== 记账月历 / 当日消费页 ===== */
+.cal-exp { font-size: 10px; color: var(--red); font-weight: 600; white-space: nowrap; }
+.fin-day-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .fin-day-grid { grid-template-columns: 1fr; } }
+.rec-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; cursor: pointer; flex-shrink: 0; }
+
 /* ===== 课表网格 ===== */
 .week-grid { display: grid; grid-template-columns: 44px repeat(7, 1fr); gap: 6px; }
 .wg-cell {

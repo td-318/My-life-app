@@ -21,6 +21,8 @@
 - **健身计划是日期制**：`fitness_plan` 记录 `{ date: 'YYYY-MM-DD', ... }`（用户已弃用每周 weekday 计划，改用「训练月历」点某天添加），`getPlanItemsForDay(dateStr)` 用 `p.date === dateStr` 匹配
 - **联动注意**：`schedule_weekly.weekday` 可能存为字符串或数字，`getTodaySchedule` 必须用 `+c.weekday === +weekday`（Number 统一比较），用 `===` 会漏课
 - 阶段 8/9 首页增强：苹果风格 chip 时间轴 + 2×2 四卡（今日待办/今日摄入/今日开销/今日运动）；阶段 10：日程模块新增"月历"页签（`scheduleView:'calendar'`，`calYear`/`calMonth`，点日期进当日）；月历翻月按钮 id 为 `cal-prev`/`cal-next`/`cal-today`（kebab-case），须与 `bindCalendarView` 选择器一致
+- 阶段 12：记账「流水明细」按 `financeMonthOffset` 所选月份过滤（`r.date.slice(0,7) === monthKey`），标题显示「流水明细（YYYY-MM）」，空态文案「本月暂无流水记录」；翻月按钮与上方统计/饼图共用同一 `monthKey`
+- 阶段 13：记账首页顺序=统计卡(饼图) → 消费月历(42格，格内红色 ¥金额) → 流水明细 → 支出趋势 → 账户总览；月历与统计卡翻月按钮共用 `data-act="fin-prev|fin-today|fin-next"`；点格子进「当日消费页」（`finView:'day'`+`finDayDate`，左饼图右列表，FAB 预设该日，← 返回保留翻月位置）；新增流水默认日期规则：当月→今天，其他月→同号钳制到月末；流水图片 `image`(base64) 压缩规则：最长边>800px 转 JPEG(0.75)，>8MB 拒绝；`Store.set` 配额失败会抛出（finance 保存时 try/catch 提示用户）
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：
@@ -39,7 +41,7 @@
 - `anime_items`：作品 `{name, type 动漫/漫画, status 在看/想看/看完/弃番, progress, totalEpisodes?, rating, review}`
 - `finance_accounts`：账户 `{name, balance}`（各账户独立）
 - `finance_categories`：分类 `{name, type 收入/支出}`
-- `finance_records`：流水 `{date, type, amount, categoryId, accountId, note}`（提交同步改 account.balance，删/改需回滚）
+- `finance_records`：流水 `{date, type, amount, currency, categoryId, accountId, note, image(base64)}`（提交同步改 account.balance，删/改需回滚）
 - `finance_budgets`：分类月度预算 `{categoryId, monthlyLimit}`
 - `todo_items`：今日待办 `{date, title, done, note?, createdAt}`
 

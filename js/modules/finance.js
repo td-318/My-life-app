@@ -1,7 +1,7 @@
 /* ===== 记账模块 =====
  * - 账户 finance_accounts：{ id, name, balance, accountNumber?, password? }
  * - 分类 finance_categories：{ id, name, type('收入'|'支出') }
- * - 流水 finance_records：{ id, date, type, amount, currency('CNY'|'USD'), categoryId, accountId, note, createdAt }
+ * - 流水 finance_records：{ id, date, type, amount, currency('CNY'|'USD'), categoryId, accountId, note, image(base64), createdAt }
  * - 预算 finance_budgets：{ id, categoryId, monthlyLimit }
  *
  * 余额维护：新增/编辑/删除流水时，同步修正对应账户余额。
@@ -84,9 +84,12 @@ const Finance = {
 
 /* ---------- 视图状态 ---------- */
 let financeMonthOffset = 0; // 0=当月，-1=上月，1=下月
+let finView = 'home'; // 'home' | 'day'（当日消费页）
+let finDayDate = ''; // 当日消费页的日期 'YYYY-MM-DD'
 
 function renderFinance() {
   loadFinanceRate().then(() => {
+    finView = 'home'; // 进入/返回记账首页
     const main = document.getElementById('main');
     main.innerHTML = `
     <div class="page-head">
@@ -108,6 +111,41 @@ function getFinanceMonth(dateStr) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   return `${y}-${m}`;
+}
+
+/** 分类支出饼图 + 图例（首页统计卡 / 当日消费页共用）。catRows 为 [categoryId, 支出额] 已排序数组 */
+function buildPieHtml(catRows, totalExpense, categories) {
+  const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#9b59b6', '#2ecc71', '#e74c3c'];
+  const cx = 120, cy = 120, r = 90;
+  let pieSlices = '';
+  let cumulative = 0;
+  catRows.forEach(([catId, amount], idx) => {
+    const pct = amount / (totalExpense || 1);
+    const angle = cumulative * 360;
+    const endAngle = (cumulative + pct) * 360;
+    cumulative += pct;
+    const startRad = (angle - 90) * Math.PI / 180;
+    const endRad = (endAngle - 90) * Math.PI / 180;
+    const x1 = cx + r * Math.cos(startRad);
+    const y1 = cy + r * Math.sin(startRad);
+    const x2 = cx + r * Math.cos(endRad);
+    const y2 = cy + r * Math.sin(endRad);
+    const largeArc = pct > 0.5 ? 1 : 0;
+    const color = colors[idx % colors.length];
+    pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+  });
+  let html = `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
+  html += `<svg width="240" height="240" viewBox="0 0 240 240">${pieSlices}</svg>`;
+  html += `<div style="flex:1;min-width:140px">`;
+  catRows.forEach(([catId, amount], idx) => {
+    const cat = categories.find((c) => c.id === catId);
+    const name = cat ? cat.name : '未分类';
+    const pct = Math.round((amount / (totalExpense || 1)) * 100);
+    const color = colors[idx % colors.length];
+    html += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span><span>${name}</span><span style="color:var(--text-dim)">¥${amount.toFixed(2)} (${pct}%)</span></div>`;
+  });
+  html += `</div></div>`;
+  return html;
 }
 
 function renderFinanceBody() {
@@ -145,53 +183,44 @@ function renderFinanceBody() {
   // 饼状图：分类消费占比
   const catRows = Object.entries(stat.byCat).sort((a, b) => b[1] - a[1]);
   if (catRows.length > 0) {
-    const totalExpense = stat.expense || 1;
-    const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#9b59b6', '#2ecc71', '#e74c3c'];
-    // 饼图 SVG
-    const cx = 120, cy = 120, r = 90;
-    let pieSlices = '';
-    let cumulative = 0;
-    catRows.forEach(([catId, amount], idx) => {
-      const cat = categories.find((c) => c.id === catId);
-      const name = cat ? cat.name : '未分类';
-      const pct = amount / totalExpense;
-      const angle = cumulative * 360;
-      const endAngle = (cumulative + pct) * 360;
-      cumulative += pct;
-      const startRad = (angle - 90) * Math.PI / 180;
-      const endRad = (endAngle - 90) * Math.PI / 180;
-      const x1 = cx + r * Math.cos(startRad);
-      const y1 = cy + r * Math.sin(startRad);
-      const x2 = cx + r * Math.cos(endRad);
-      const y2 = cy + r * Math.sin(endRad);
-      const largeArc = pct > 0.5 ? 1 : 0;
-      const color = colors[idx % colors.length];
-      pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
-    });
-    statHtml += `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
-    statHtml += `<svg width="240" height="240" viewBox="0 0 240 240">${pieSlices}</svg>`;
-    // 图例
-    statHtml += `<div style="flex:1;min-width:140px">`;
-    catRows.forEach(([catId, amount], idx) => {
-      const cat = categories.find((c) => c.id === catId);
-      const name = cat ? cat.name : '未分类';
-      const pct = Math.round((amount / totalExpense) * 100);
-      const color = colors[idx % colors.length];
-      statHtml += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span><span>${name}</span><span style="color:var(--text-dim)">¥${amount.toFixed(2)} (${pct}%)</span></div>`;
-    });
-    statHtml += `</div></div>`;
+    statHtml += buildPieHtml(catRows, stat.expense, categories);
   } else {
     statHtml += `<div class="empty-hint" style="margin-top:8px">本月暂无支出</div>`;
   }
   statHtml += `</div>`;
 
-  // ===== 流水列表 =====
-  const records = [...Finance.getRecords()].sort(
-    (a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)
-  );
-  let recordsHtml = `<div class="card"><div class="card-title"><span>流水明细</span></div>`;
+  // ===== 当月消费月历 =====
+  const [calY, calM] = [+monthKey.slice(0, 4), +monthKey.slice(5, 7)];
+  const firstOfMonth = `${monthKey}-01`;
+  const leading = Utils.weekdayOf(firstOfMonth) - 1; // 周一为第一天
+  const gridStart = Utils.addDays(firstOfMonth, -leading);
+  // 当月每日支出（人民币口径）
+  const byDate = {};
+  Finance.getRecords().forEach((r) => {
+    if (r.type === '支出' && r.date && r.date.slice(0, 7) === monthKey) {
+      const cny = Finance.toCNY(+r.amount, r.currency || 'CNY');
+      byDate[r.date] = (byDate[r.date] || 0) + cny;
+    }
+  });
+  let calendarHtml = `<div class="card"><div class="card-title" style="justify-content:space-between"><span style="font-size:16px;font-weight:700">${calY}年${calM}月 消费日历</span><span class="date-nav"><button class="btn small" data-act="fin-prev">← 上月</button><button class="btn small" data-act="fin-today">本月</button><button class="btn small" data-act="fin-next">下月 →</button></span></div>`;
+  calendarHtml += `<div class="cal-grid"><div class="cal-head"></div>${Utils.weekNames().map((n) => `<div class="cal-head">${n}</div>`).join('')}`;
+  const todayStr = Utils.today();
+  for (let i = 0; i < 42; i++) {
+    const d = Utils.addDays(gridStart, i);
+    const inMonth = d.slice(0, 7) === monthKey;
+    const isToday = d === todayStr;
+    const exp = byDate[d];
+    calendarHtml += `<div class="cal-cell ${inMonth ? '' : 'dim'} ${isToday ? 'today' : ''}" data-date="${d}"><div class="cal-date">${+d.slice(8, 10)}</div><div class="cal-bars">${exp ? `<span class="cal-exp">¥${exp.toFixed(2)}</span>` : ''}</div></div>`;
+  }
+  calendarHtml += `</div></div>`;
+
+  // ===== 流水列表（仅当前所选月份） =====
+  const records = Finance.getRecords()
+    .filter((r) => r.date && r.date.slice(0, 7) === monthKey)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  let recordsHtml = `<div class="card"><div class="card-title"><span>流水明细（${monthKey}）</span></div>`;
   if (records.length === 0) {
-    recordsHtml += `<div class="empty-hint big">还没有流水记录，点击右下角 + 记一笔。</div>`;
+    recordsHtml += `<div class="empty-hint big">本月暂无流水记录，点击右下角 + 记一笔。</div>`;
   } else {
     recordsHtml += `<div class="list">`;
     records.forEach((r) => {
@@ -204,6 +233,7 @@ function renderFinanceBody() {
       const curSym = r.currency === 'USD' ? '$' : '¥';
       recordsHtml += `
         <div class="row" data-id="${r.id}">
+          ${r.image ? `<img src="${r.image}" class="rec-thumb" alt="">` : ''}
           <div class="row-main">
             <div class="row-title">${catName} <span style="font-size:12px;color:var(--text-dim)">${r.date}${accName ? ' · ' + accName : ''}</span></div>
             ${r.note ? `<div class="row-sub">${r.note}</div>` : ''}
@@ -220,7 +250,7 @@ function renderFinanceBody() {
   recordsHtml += `</div>`;
 
   body.innerHTML =
-    statHtml + accountsHtml + recordsHtml +
+    statHtml + calendarHtml + recordsHtml +
     `<button class="fab" id="fin-add">+</button>`;
 
   // 绑定
@@ -236,8 +266,26 @@ function renderFinanceBody() {
     btn.addEventListener('click', () => { financeMonthOffset = 0; renderFinance(); });
   });
 
+  // 月历格子点击 → 当日消费页
+  body.querySelectorAll('.cal-cell').forEach((cell) => {
+    cell.addEventListener('click', () => {
+      renderFinanceDayPage(cell.getAttribute('data-date'));
+    });
+  });
+
+  // 缩略图点击 → 放大查看
+  body.querySelectorAll('.rec-thumb').forEach((img) => {
+    img.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openImagePreview(img.src);
+    });
+  });
+
   // 支出趋势折线图（近12个月各月总支出）
   renderTrendChart(body);
+
+  // 账户总览（放在趋势图之后）
+  body.insertAdjacentHTML('beforeend', accountsHtml);
 
   // 账户卡片点击 → 内联详情页
   body.querySelectorAll('.account-card').forEach((card) => {
@@ -263,12 +311,174 @@ function renderFinanceBody() {
   });
 }
 
+/** 保存/删除流水后按当前视图刷新（当日页留在当日页，否则回首页） */
+function refreshFinanceView() {
+  if (finView === 'day' && finDayDate) {
+    renderFinanceDayPage(finDayDate);
+  } else {
+    renderFinance();
+  }
+}
+
+/** 点击缩略图放大查看 */
+function openImagePreview(src) {
+  Modal.open({
+    title: '流水图片',
+    body: `<img src="${src}" style="max-width:100%;border-radius:8px;display:block" alt="">`,
+    confirmText: '关闭',
+    onConfirm() {},
+  });
+}
+
+/* ================= 当日消费页 ================= */
+function renderFinanceDayPage(dateStr) {
+  loadFinanceRate().then(() => {
+    finView = 'day';
+    finDayDate = dateStr;
+    const main = document.getElementById('main');
+    main.innerHTML = `
+    <div class="page-head">
+      <div class="page-title" style="cursor:pointer" id="fin-day-back">← 返回</div>
+      <div class="page-title">${Utils.dateTitle(dateStr)}</div>
+    </div>
+    <div id="finance-body"></div>
+  `;
+    main.querySelector('#fin-day-back').addEventListener('click', renderFinance);
+    renderFinanceDayBody(dateStr);
+  });
+}
+
+function renderFinanceDayBody(dateStr) {
+  const body = document.getElementById('finance-body');
+  const accounts = Finance.getAccounts();
+  const categories = Finance.getCategories();
+  const dayRecs = Finance.getRecords()
+    .filter((r) => r.date === dateStr)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  // 当日支出分类统计（收入不计入饼图）
+  const byCat = {};
+  let dayExpense = 0;
+  dayRecs.forEach((r) => {
+    if (r.type === '支出') {
+      const cny = Finance.toCNY(+r.amount, r.currency || 'CNY');
+      dayExpense += cny;
+      byCat[r.categoryId] = (byCat[r.categoryId] || 0) + cny;
+    }
+  });
+  const catRows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+  // 左：当日支出饼图
+  let pieHtml = `<div class="card"><div class="card-title"><span>当日支出 ¥${dayExpense.toFixed(2)}</span></div>`;
+  pieHtml += dayExpense > 0
+    ? buildPieHtml(catRows, dayExpense, categories)
+    : `<div class="empty-hint">当日暂无支出</div>`;
+  pieHtml += `</div>`;
+
+  // 右：当日流水列表（收入+支出）
+  let listHtml = `<div class="card"><div class="card-title"><span>当日明细</span></div>`;
+  if (dayRecs.length === 0) {
+    listHtml += `<div class="empty-hint big">这一天还没有流水，点击右下角 + 记一笔。</div>`;
+  } else {
+    listHtml += `<div class="list">`;
+    dayRecs.forEach((r) => {
+      const cat = categories.find((c) => c.id === r.categoryId);
+      const acc = accounts.find((a) => a.id === r.accountId);
+      const catName = cat ? cat.name : '未分类';
+      const accName = acc ? acc.name : '';
+      const cls = r.type === '收入' ? 'money-in' : 'money-out';
+      const sign = r.type === '收入' ? '+' : '-';
+      const curSym = r.currency === 'USD' ? '$' : '¥';
+      listHtml += `
+        <div class="row" data-id="${r.id}">
+          ${r.image ? `<img src="${r.image}" class="rec-thumb" alt="">` : ''}
+          <div class="row-main">
+            <div class="row-title">${catName} <span style="font-size:12px;color:var(--text-dim)">${accName ? accName : ''}</span></div>
+            ${r.note ? `<div class="row-sub">${r.note}</div>` : ''}
+          </div>
+          <div style="font-weight:700" class="${cls}">${sign}${curSym}${r.amount.toFixed(2)}</div>
+          <div class="row-actions">
+            <button class="btn ghost small" data-act="edit">编辑</button>
+            <button class="btn ghost small" data-act="del">删除</button>
+          </div>
+        </div>`;
+    });
+    listHtml += `</div>`;
+  }
+  listHtml += `</div>`;
+
+  body.innerHTML = `<div class="fin-day-grid">${pieHtml}${listHtml}</div>` +
+    `<button class="fab" id="fin-add">+</button>`;
+
+  body.querySelector('#fin-add').addEventListener('click', () => openRecordModal(null, dateStr));
+  body.querySelectorAll('.rec-thumb').forEach((img) => {
+    img.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openImagePreview(img.src);
+    });
+  });
+  body.querySelectorAll('[data-act="edit"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-id');
+      const rec = Finance.getRecords().find((r) => r.id === id);
+      if (rec) openRecordModal(rec);
+    });
+  });
+  body.querySelectorAll('[data-act="del"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const id = e.target.closest('.row').getAttribute('data-id');
+      const rec = Finance.getRecords().find((r) => r.id === id);
+      if (rec) deleteRecord(rec);
+    });
+  });
+}
+
 /* ================= 流水弹窗 ================= */
-function openRecordModal(rec) {
+/** 图片压缩：最长边>800px 时 canvas 缩放转 JPEG(0.75)，否则保留原 dataURL */
+function compressImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = Math.max(img.width, img.height);
+        if (maxSide <= 800) {
+          resolve(dataUrl);
+          return;
+        }
+        const scale = 800 / maxSide;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+/** 新增流水的默认日期：预设日期优先；否则当前月→今天，其他月→同号钳制到该月末 */
+function defaultRecordDate(presetDate) {
+  if (presetDate) return presetDate;
+  const today = Utils.today();
+  const monthKey = getFinanceMonth();
+  if (today.slice(0, 7) === monthKey) return today;
+  const lastDay = new Date(+monthKey.slice(0, 4), +monthKey.slice(5, 7), 0).getDate();
+  const d = Math.min(+today.slice(8, 10), lastDay);
+  return `${monthKey}-${String(d).padStart(2, '0')}`;
+}
+
+function openRecordModal(rec, presetDate) {
   const isEdit = !!rec;
   const accounts = Finance.getAccounts();
   const categories = Finance.getCategories();
   const type = rec ? rec.type : '支出';
+  let pendingImage = rec ? rec.image || '' : '';
 
   const body = `
     <div class="field">
@@ -287,11 +497,18 @@ function openRecordModal(rec) {
       </div>
     </div>
     <div class="field-row">
-      <div class="field"><label>日期</label><input type="date" id="r-date" value="${rec ? rec.date : Utils.today()}"></div>
+      <div class="field"><label>日期</label><input type="date" id="r-date" value="${rec ? rec.date : defaultRecordDate(presetDate)}"></div>
     </div>
     <div class="field"><label>分类</label><select id="r-cat"></select></div>
     <div class="field"><label>账户</label><select id="r-acc"></select></div>
     <div class="field"><label>备注</label><input type="text" id="r-note" value="${rec ? rec.note : ''}"></div>
+    <div class="field">
+      <label>图片（可选）</label>
+      <input type="file" id="r-image-input" accept="image/*" style="margin-bottom:8px">
+      <div id="r-image-preview">${rec && rec.image ? `<img src="${rec.image}" style="max-width:100%;max-height:200px;border-radius:8px;display:block">` : ''}</div>
+      <button class="btn ghost small" id="r-image-remove" style="${rec && rec.image ? '' : 'display:none'}">移除图片</button>
+      <div class="hint">选图后自动压缩（最长边 800px），base64 存本地</div>
+    </div>
   `;
 
   Modal.open({
@@ -313,21 +530,51 @@ function openRecordModal(rec) {
         categoryId: catId,
         accountId: accId,
         note: document.getElementById('r-note').value.trim(),
+        image: pendingImage,
       };
-      if (isEdit) {
-        // 先回滚旧记录的余额影响，再应用新记录
-        Finance.updateAccounts((accs) => Finance.applyDelta(rec.accountId, -Finance.delta(rec), accs));
-        Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
-        data.id = rec.id;
-        Finance.updateRecords((list) => list.map((r) => (r.id === rec.id ? data : r)));
-      } else {
-        data.id = 'r_' + Utils.uid();
-        data.createdAt = Date.now();
-        Finance.updateRecords((list) => [data, ...list]);
-        Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
+      try {
+        if (isEdit) {
+          // 先写流水（image 可能较大，配额不足会抛错），成功后再同步余额
+          data.id = rec.id;
+          Finance.updateRecords((list) => list.map((r) => (r.id === rec.id ? data : r)));
+          // 回滚旧记录的余额影响，再应用新记录
+          Finance.updateAccounts((accs) => Finance.applyDelta(rec.accountId, -Finance.delta(rec), accs));
+          Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
+        } else {
+          data.id = 'r_' + Utils.uid();
+          data.createdAt = Date.now();
+          Finance.updateRecords((list) => [data, ...list]);
+          Finance.updateAccounts((accs) => Finance.applyDelta(data.accountId, Finance.delta(data), accs));
+        }
+      } catch (e) {
+        alert('保存失败：本地存储空间不足（图片可能太大），请移除图片或清理数据后重试');
+        return false;
       }
-      renderFinance();
+      refreshFinanceView();
     },
+  });
+
+  // 图片选择：压缩后预览；移除按钮清空
+  const imgInput = document.getElementById('r-image-input');
+  const imgPreview = document.getElementById('r-image-preview');
+  const imgRemove = document.getElementById('r-image-remove');
+  imgInput.addEventListener('change', async () => {
+    const file = imgInput.files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      alert('图片不能超过 8MB');
+      imgInput.value = '';
+      return;
+    }
+    pendingImage = await compressImage(file);
+    imgPreview.innerHTML = `<img src="${pendingImage}" style="max-width:100%;max-height:200px;border-radius:8px;display:block">`;
+    imgRemove.style.display = '';
+  });
+  imgRemove.addEventListener('click', () => {
+    pendingImage = '';
+    imgPreview.innerHTML = '';
+    imgRemove.style.display = 'none';
+    imgInput.value = '';
   });
 
   // 填充分类（按当前选中类型过滤）与账户
@@ -370,7 +617,7 @@ function deleteRecord(rec) {
     onOk: () => {
       Finance.updateRecords((list) => list.filter((r) => r.id !== rec.id));
       Finance.updateAccounts((accs) => Finance.applyDelta(rec.accountId, -Finance.delta(rec), accs));
-      renderFinance();
+      refreshFinanceView();
     },
   });
 }

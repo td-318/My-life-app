@@ -17,12 +17,13 @@ const Store = {
     }
   },
 
-  /** 写入 key，value 会被 JSON 序列化。 */
+  /** 写入 key，value 会被 JSON 序列化。失败（如存储配额不足）时抛出，供调用方提示用户。 */
   set(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
       console.error('Store.set 失败', key, e);
+      throw e;
     }
   },
 
