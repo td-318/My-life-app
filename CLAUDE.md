@@ -29,6 +29,7 @@
 - 阶段 17：点日历格子**不跳页**，右栏就地切换为那天的记录（`moodSelDate` 状态，'' = 今天，详情页已整体删除）；回今天 = 点日历里今天的格子（无按钮）；未来日期右栏只显示「未来的心情…」提示、无选择器/纸面/保存按钮；「清除该日记录」UI 已移除（`Mood.removeDate` API 保留未用，PRD 同步删了清除需求）；`.cal-cell.sel` 琥珀色高亮（浅黄底 + inset 环）可与今日圆圈叠加；右栏标题：今天 =「今天的心情」+ 日期 sub，其他天 =「`Utils.dateTitle(selDate)` 的心情」；翻月与右栏选中日互相独立
 - 阶段 18：全站主题切换。`THEMES` 三 key：`apple-light`（默认，=现状色值）/ `apple-dark` / `notion`；`data-theme` 挂在 `<html>`，三套变量分别定义在 style.css 的 `:root` 与 `:root[data-theme='apple-dark'|'notion']` 块；index.html `<head>` 有防闪白内联脚本（读 `app_theme` 先挂属性）；`js/theme.js` 在 utils.js 后加载、脚本尾部自执行 `Theme.init()`；主题菜单（⚙️ 按钮 + `.theme-menu`）**仅在首页** page-head 右上角，document 级委托绑定在 home.js 加载时挂一次；JS 侧颜色全是 `var(--xxx)` 字符串、无颜色判断（finance 饼图 4 个裸 hex 为图表分类色，深浅底均可用）
 - 阶段 20 教训：**所有模块脚本共享全局作用域**（经典 script 非 module），顶层函数名必须全站唯一——fitness 与 finance 曾同时定义 `renderTrendChart`，后加载者（finance）覆盖全局，导致健身「运动趋势」tab 点击崩溃（内容不切换）。健身版已改名 `renderFitTrendChart`；新增顶层函数前先 grep 全 js/ 查重
+- 阶段 21：苹果白=莫兰迪低饱和配色（取自用户参考图 12 色）：黑字白底为主体（text #1d1d1f 柔和黑）、accent #6b7984 石板蓝（hover #5d624c）、green #868e76 橄榄、red #a57e7c 灰玫瑰（soft #ddd1cf）、**--amber 与 --amber-text 同值深沙 #8f7d57**（soft 暖沙 #e1dbcb，仅作选中底色；星级/色条/今日圈用深沙保证可见）、sidebar #d3d6c5、paper #e1dbcb、border #d3d6c5；`.mood-split .cal-cell.today .cal-date` 因底变深沙补了白字 `color: var(--on-accent)`；finance 饼图 4 裸 hex 已莫兰迪化 #c9a36b/#7fa39c/#8fa67e/#b98c8c；theme.js 苹果白圆点 #6b7984。apple-dark/notion 两块不变
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：

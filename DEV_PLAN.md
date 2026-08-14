@@ -368,6 +368,13 @@ my-life-app/
 - [x] **筛选行布局**：部位筛选 chips 与「+ 新增部位 / + 记录训练」按钮原在同一 flex 流中，标签多时按钮被挤进换行中间。改为左右两组：左组 chips 自己换行（flex:1;min-width:0），右组按钮固定贴右（flex-shrink:0），组间距 14px
 - **验收**：headless Chrome 实测：700/800/1000px 下按钮组与标签区无交叠、右缘无溢出；点趋势 tab 渲染出 SVG + 数据圆点且 tab 激活态正确；筛选/弹窗/月历/年视图正常；13/13 + mood 40/40 + fin 47/47 回归全过、0 JS 报错
 
+### 阶段 21：苹果白主题换色 —— 用户参考图莫兰迪配色
+用户提供参考 PDF（黑底照片拼图），要求苹果白主题改成图中莫兰迪低饱和自然色系，简约、白色底色保持、其余全改。已与用户确认 12 色 + 三个拍板项（黑字白底 / 强调色石板蓝 #6B7984 / 红琥珀用加深衍生色 / 侧栏淡鼠尾草）：
+- [x] `:root` 苹果白整组换值：bg 雾白 #f3f7f8、面板白保持、边框淡鼠尾草 #d3d6c5、正文柔和黑 #1d1d1f、次级灰蓝 #8795a0、accent 石板蓝 #6b7984（hover 深橄榄 #5d624c、soft 天青 #d3e4eb）、green 橄榄 #868e76（soft #d3d6c5）、red 灰玫瑰 #a57e7c（soft 灰粉 #ddd1cf）、amber 暖沙深 #8f7d57（soft 暖沙 #e1dbcb、amber-text 同深沙）、purple 灰绿 #9ca089、侧栏 #d3d6c5、纸面 #e1dbcb；发丝线/侧栏线改橄榄调 rgba
+- [x] `--amber` 从备忘录黄改为**深沙 #8f7d57**（保证星级/色条/今日圈可见），浅沙 #e1dbcb 仍作选中底色；`.mood-split .cal-cell.today .cal-date` 补 `color: var(--on-accent)` 白字
+- [x] theme.js 苹果白圆点 #4f6ef7 → #6b7984；finance.js 饼图 4 个裸 hex 换为莫兰迪低饱和分类色 #c9a36b/#7fa39c/#8fa67e/#b98c8c
+- **验收**：见阶段 21 测试（theme-morandi-test 色值断言 + mood/fin/fit 回归）
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

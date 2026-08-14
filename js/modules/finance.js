@@ -115,7 +115,7 @@ function getFinanceMonth(dateStr) {
 
 /** 分类支出饼图 + 图例（首页统计卡 / 当日消费页共用）。catRows 为 [categoryId, 支出额] 已排序数组；size 为 SVG 边长（首页 240，当日页 340） */
 function buildPieHtml(catRows, totalExpense, categories, size = 240) {
-  const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#e67e22', '#1abc9c', '#2ecc71', '#e74c3c'];
+  const colors = ['var(--accent)', 'var(--green)', 'var(--amber)', 'var(--red)', 'var(--purple)', '#c9a36b', '#7fa39c', '#8fa67e', '#b98c8c']; /* 后 4 个为莫兰迪低饱和分类色（阶段 21） */
   const legendFs = size > 280 ? 14 : 13;
   const cx = 120, cy = 120, r = 90;
   let pieSlices = '';
