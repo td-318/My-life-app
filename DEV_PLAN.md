@@ -382,6 +382,15 @@ my-life-app/
 - [x] finance 饼图分类色去绿：#8fa67e→#b89f73、#7fa39c→#a98f77
 - **验收**：theme-morandi-test 断言更新后全过 + mood/fin/fit/theme 回归全绿
 
+### 阶段 23（微调）：苹果白全站去冷灰/蓝灰 → 暖色
+用户反馈「把灰绿色也换成暖色的」，经确认「所有的灰色都换成别的」且「石板蓝也要换」：苹果白里所有雾白/灰蓝文字/天青浅底/石板蓝强调这类冷灰蓝调全部换暖，全站无冷色（仅黑字白底 + 暖米/暖沙/暖棕点缀）：
+- [x] `--accent` 石板蓝 #6b7984 → **暖棕 #8c7448**；`--accent-hover` → 深暖棕 #6e5a38；`--accent-soft` 天青 #d3e4eb → 浅暖米 #ece1cb
+- [x] `--text-dim`/`--sidebar-dim` 灰蓝 #8795a0 → 暖灰棕 #9a8c78；`--paper-focus-border` → #8c7448
+- [x] `--bg`/`--cal-cell-bg` 雾白 #f3f7f8 → 暖米白 #f7f3e9；`--nav-hover-bg` → 暖棕调 rgba(140,116,72,.14)
+- [x] 冷影/遮罩换暖：`--shadow`/`--shadow-lift`/`--mood-card-shadow` rgba(20,28,50,·)→rgba(62,48,30,·)；`--modal-mask`→rgba(40,30,18,.45)
+- [x] theme.js 苹果白圆点 #6b7984 → #8c7448；finance 饼图 `var(--accent)` 自动跟随暖棕
+- **验收**：theme-morandi-test 断言更新后全过 + theme/mood/fin/fit 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

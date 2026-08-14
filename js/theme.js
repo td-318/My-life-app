@@ -5,7 +5,7 @@
  */
 
 const THEMES = [
-  { key: 'apple-light', label: '苹果白 · 备忘录', dot: '#6b7984' },
+  { key: 'apple-light', label: '苹果白 · 备忘录', dot: '#8c7448' },
   { key: 'apple-dark', label: '苹果黑 · 夜间', dot: '#0a84ff' },
   { key: 'notion', label: 'Notion · 笔记', dot: '#2383e2' },
 ];

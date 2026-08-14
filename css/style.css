@@ -1,13 +1,13 @@
 /* ===== 全局变量（:root = 苹果白色备忘录，默认主题，莫兰迪低饱和配色） ===== */
 :root {
-  --bg: #f3f7f8;          /* 雾白（保持白色底色系） */
+  --bg: #f7f3e9;          /* 暖米白（去冷灰，保持白色底色系） */
   --panel: #ffffff;       /* 卡片白（保持白色底色） */
   --border: #e5dcc6;      /* 暖米描边 */
   --text: #1d1d1f;        /* 正文=柔和黑（黑白主体） */
-  --text-dim: #8795a0;    /* 灰蓝次级文字 */
-  --accent: #6b7984;      /* 石板蓝强调 */
-  --accent-hover: #8c7448; /* 暖棕 */
-  --accent-soft: #d3e4eb; /* 天青浅底 */
+  --text-dim: #9a8c78;    /* 暖灰次级文字 */
+  --accent: #8c7448;      /* 暖棕强调 */
+  --accent-hover: #6e5a38; /* 深暖棕 */
+  --accent-soft: #ece1cb; /* 浅暖米 */
   --green: #c4a97c;       /* 中暖米（打卡/成功/训练，阶段 22 去绿） */
   --green-soft: #f0e8d5;  /* 浅暖米 */
   --red: #a57e7c;         /* 灰玫瑰深版（警示红） */
@@ -19,32 +19,32 @@
   --on-accent: #ffffff;   /* 压在彩色底上的白字/描边 */
   --field-bg: #ffffff;    /* 输入框背景 */
   --chip-bg: #ffffff;     /* 标签 chip 背景 */
-  --modal-mask: rgba(15, 20, 35, 0.45);
+  --modal-mask: rgba(40, 30, 18, 0.45);
   --hairline: rgba(140, 116, 72, 0.10); /* 暖棕调发丝线（无边框卡片的 1px 描边） */
   --hover-shadow: rgba(0, 0, 0, 0.06);
   /* 侧栏 */
   --sidebar-bg: #eae2d0;  /* 暖米侧栏 */
   --sidebar-text: #1d1d1f;
-  --sidebar-dim: #8795a0;
+  --sidebar-dim: #9a8c78;
   --sidebar-line: rgba(140, 116, 72, 0.14);
-  --nav-hover-bg: rgba(107, 121, 132, 0.12);
+  --nav-hover-bg: rgba(140, 116, 72, 0.14);
   --nav-active-bg: var(--accent);
   --nav-active-text: #ffffff;
   /* 备忘录纸感（心情模块） */
   --mood-card-bg: #ffffff;
   --mood-card-border: #e5dcc6;
-  --mood-card-shadow: 0 1px 2px rgba(20, 28, 50, 0.05);
-  --cal-cell-bg: #f3f7f8;
+  --mood-card-shadow: 0 1px 2px rgba(62, 48, 30, 0.05);
+  --cal-cell-bg: #f7f3e9;
   --paper-bg: #e1dbcb;    /* 暖沙纸面 */
   --paper-border: #e5dcc6;
   --paper-focus-bg: #ffffff;
-  --paper-focus-border: #8795a0;
+  --paper-focus-border: #8c7448;
   /* 尺寸与质感 */
   --sidebar-w: 208px;
   --radius: 12px;
   --radius-btn: 10px;
-  --shadow: 0 1px 4px rgba(20, 28, 50, 0.08);
-  --shadow-lift: 0 6px 20px rgba(20, 28, 50, 0.12);
+  --shadow: 0 1px 4px rgba(62, 48, 30, 0.08);
+  --shadow-lift: 0 6px 20px rgba(62, 48, 30, 0.12);
 }
 
 /* ===== 主题：苹果简约风夜间黑色（iOS 系统深色层次） ===== */
