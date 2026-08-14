@@ -57,8 +57,8 @@
   --accent: #0a84ff;
   --accent-hover: #3b9cff;
   --accent-soft: rgba(10, 132, 255, 0.22);
-  --green: #30d158;
-  --green-soft: rgba(48, 209, 88, 0.16);
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.16);
   --red: #ff453a;
   --red-soft: rgba(255, 69, 58, 0.16);
   --amber: #ffd60a;
@@ -479,6 +479,7 @@ body {
 /* 盈亏色 */
 .money-in { color: var(--green); font-weight: 600; }
 .money-out { color: var(--red); font-weight: 600; }
+.money-total { color: var(--red); }
 .over-budget { color: var(--red); font-weight: 700; }
 
 /* ===== 首页：横向时间轴（苹果计算器风格事件色块） ===== */
@@ -635,3 +636,14 @@ body {
 :root[data-theme='notion'] .btn.ghost:hover { color: var(--accent); }
 :root[data-theme='notion'] .btn.danger { color: var(--red); background: transparent; border: none; }
 :root[data-theme='notion'] .btn.danger:hover { background: var(--red-soft); color: var(--red); }
+
+/* ===== 苹果黑主题专属颜色覆盖（阶段 24） ===== */
+:root[data-theme='apple-dark'] .money-in,
+:root[data-theme='apple-dark'] .money-out,
+:root[data-theme='apple-dark'] .money-total { color: #ffffff; }
+:root[data-theme='apple-dark'] .cal-exp {
+  background: var(--accent-soft); color: var(--accent);
+  border-radius: 3px; padding: 1px 5px; font-weight: 600;
+}
+:root[data-theme='apple-dark'] .rank-item.rank-top3 { background: var(--panel); }
+:root[data-theme='apple-dark'] .mood-split .cal-cell.today { border-color: var(--amber); }

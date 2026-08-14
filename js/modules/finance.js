@@ -179,7 +179,7 @@ function renderFinanceBody() {
 
   // ===== 本月统计 =====
   let statHtml = `<div class="card"><div class="card-title" style="justify-content:space-between"><span>${monthKey} 支出</span><span class="date-nav"><button class="btn small" data-act="fin-prev">← 上月</button><button class="btn small" data-act="fin-today">本月</button><button class="btn small" data-act="fin-next">下月 →</button></span></div>`;
-  statHtml += `<div style="font-size:28px;font-weight:700;color:var(--red)">¥${stat.expense.toFixed(2)}</div>`;
+  statHtml += `<div class="money-total" style="font-size:28px;font-weight:700">¥${stat.expense.toFixed(2)}</div>`;
 
   // 饼状图：分类消费占比
   const catRows = Object.entries(stat.byCat).sort((a, b) => b[1] - a[1]);

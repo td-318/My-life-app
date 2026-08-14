@@ -392,6 +392,15 @@ my-life-app/
 - [x] 主题显示名由「苹果白 · 备忘录」更名「暖米色」（theme.js label + PRD 主题名列表）
 - **验收**：theme-morandi-test 断言更新后全过 + theme/mood/fin/fit 回归全绿
 
+### 阶段 24（微调）：苹果黑主题配色微调（仅 apple-dark，浅色/Notion 不动）
+用户反馈苹果黑主题 5 处刺眼/不协调颜色，要求只在苹果黑主题内调整：
+- [x] 健身日期「亮绿 → 温和绿」：暗色 `--green` #30d158 → **#34d399**（温和翡翠绿），`--green-soft` 配套 rgba(52,211,153,.16)；覆盖「训练月历计划📋标签 + 7 天打卡条已训练整格」两处（蓝 `--accent` 不动）
+- [x] 记账「支出/收入金额 → 白」：暗色 `.money-in`/`.money-out`/`.money-total` 文字变白（含顶部大额总额）；finance.js 顶部总额内联 `color:var(--red)` 改 `.money-total` class（浅色仍红）
+- [x] 记账日历「支出 → 蓝底」：暗色 `.cal-exp` 由红字改蓝底蓝字小徽章（同健身「记录✅」标签）
+- [x] 追番排名前三「浅黄底 → 黑底」：暗色 `.rank-top3` 背景由 `--amber-soft` 改 `var(--panel)`，保留琥珀边框/描边环
+- [x] 心情日历「今日边框蓝 → 黄」：暗色 `.mood-split .cal-cell.today` 边框 `var(--accent)` → `var(--amber)`（今日圈/选中本就黄，不动）
+- **验收**：dark-fix-test 18/18 全过（含暖米色未污染复检）+ theme/morandi/mood/fin/fit 回归全绿
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）
