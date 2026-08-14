@@ -15,7 +15,7 @@
 - 若某改动让记忆中的某段描述过时 → 顺手修正或删除该段，不留过期信息
 
 ## 三、本项目的"不变量"关键点（这些从源码/PRD 不易立即推出，需记忆）
-- **运行方式**：用户明确拍板"纯双击打开"，不用本地服务器，不用构建
+- **运行方式**：用户明确拍板"纯双击打开"，不用本地服务器，不用构建；阶段 32 起可**额外**部署为静态网站（GitHub Pages）并安装为 PWA——file:// 双击仍照常可用（SW 在 file:// 下自动跳过），托管为增量而非替代
 - **唯一跨模块联动**：健身计划 `fitness_plan`（**date**/起止/parts，**按具体日期而非 weekday**）并入今日日程 `getTodaySchedule()` 时间轴（schedule.js 三来源合并：周课表 + 临时事项 + 健身计划）
 - 时间轴上训练项可勾"完成"，`Fitness.setPlanDone()` → 写 `fitness_plan_done` + 自动生成 `fitness_records`(source:'auto')，以 (planId,date) 幂等
 - **健身计划是日期制**：`fitness_plan` 记录 `{ date: 'YYYY-MM-DD', ... }`（用户已弃用每周 weekday 计划，改用「训练月历」点某天添加），`getPlanItemsForDay(dateStr)` 用 `p.date === dateStr` 匹配
@@ -41,6 +41,7 @@
 - 阶段 29：首页四小卡标题放大（`.home-quick-grid .summary-card .sc-head` 13→15px，scoped 不误伤今日心情标题）+ 今日开销卡内部放大（`.sc-main` 24→28px，`.sc-main` 仅今日开销用；`.summary-card[data-module="finance"] .sc-sub` 12→14px）
 - 阶段 30：自定义主题编辑器。`app_theme` 增 `'custom'`，新增 `app_custom_theme` = `{base, colors}`（6 核心色 + accent 派生 3 色 + base≠notion 时 nav-active-text）。应用=设 `data-theme=base`（未编辑次级变量取自 base 块）+ 内联 `setProperty` 覆盖 colors（内联优先级高）；`--nav-active-bg: var(--accent)` 随覆盖自动跟随，notion 浅灰底不跟 accent 故不覆盖 nav 文字。**派生逻辑只在 theme.js `computeColors`（保存时）一处**，防闪白脚本与 `apply` 只照抄 colors 无颜色计算；颜色工具全挂 `Theme` 对象不新增顶层全局名（阶段 20 教训）。编辑器经首页主题菜单「🎨 自定义主题…」打开（`data-act="theme-custom"` 委托分支在 `.theme-item` 前），Modal 内底色三 chip + color+hex 双向同步 + 实时预览（`previewCustom` 不落库）+ 恢复默认；保存落库并 `apply('custom')`，取消 `apply(prevKey)` 还原。`apply` 末尾 `refreshMenu()` 刷新首页主题菜单勾选
 - 阶段 31：扩展编辑器可编辑主色 6→22（`THEME_EDITABLE_GROUPS` 5 组：基础 7/强调 1/语义 4/侧栏 3/心情纸面日历 7，均为三底色主题里 hex），软色统一 `rgba(主色,0.14)` 派生、对比/hover 派生（`computeColors` 一处）；`THEME_CUSTOM_VARS = THEME_EDITABLE_KEYS.concat(THEME_DERIVED_KEYS)` 自动生成清除列表。不改 nav-active-bg（light/dark=var(--accent) 自动跟随、notion 浅灰保持）/fit-trained-text/rgba 细线遮罩/shadow/radius。**notion 主按钮硬编码修正**：`.btn.primary` 的 #2383e2/#ffffff/#1a73c8 → var(--accent)/var(--on-accent)/var(--accent-hover)（默认 notion 无视觉变化，改后自定义强调色在 notion 底也作用于主按钮）
+- 阶段 32：可分享可安装的 PWA + GitHub Pages 托管。新增 `manifest.json`（name 我的生活、start_url/scope=`./`、display=standalone、bg#f7f3e9/theme#8c7448、icons 192/512 any + 512 maskable，用 `.json` 保 MIME）、`sw.js`（CACHE 版本号、install 预缓存同源静态文件、导航 network-first/静态 cache-first、跨域放行、改版递增版本）、`js/sw-register.js`（仅 https/localhost 注册，file:// 跳过）、`icons/icon.svg` + 栅格化 192/512/180 png。index.html head 加 manifest/图标/theme-color/description、末尾加 sw-register；不改任何现有脚本/加载顺序/防闪白脚本。仍零构建零依赖，本地 file:// 双击照常可用；部署到 `https://td-318.github.io/My-life-app/`（仓库公开，gh api 启用 Pages）。**运行时唯一网络请求**=记账汇率 fetch（finance.js `loadFinanceRate`，3s 超时回退默认 7.2、缓存 finance_rate 1h），SW 不缓存跨域
 
 ## 四、数据模型（localStorage keys）
 全部记录含 `id`+`createdAt`，按模块分 key 存 JSON：

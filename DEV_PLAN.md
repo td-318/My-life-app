@@ -9,9 +9,9 @@
 **原则**：本地运行、零依赖、零构建、双击/打开即用，方便你以后自己维护和修改。
 
 - **形态**：纯静态网页（HTML + CSS + JavaScript），不使用 React/Vue 等框架，不需要 npm install / 构建打包
-- **运行方式**：用浏览器直接打开 `index.html`，或通过一个极简本地静态服务器打开（避免部分浏览器对本地文件读写 localStorage 有限制时使用）
+- **运行方式**：用浏览器直接打开 `index.html`（双击即可），或通过一个极简本地静态服务器打开；阶段 32 起可额外部署为静态网站（GitHub Pages）并安装为 PWA——本地双击仍照常可用，托管为增量而非替代
 - **数据持久化**：使用浏览器 `localStorage`，以模块为单位分 key 存储 JSON 数据，每次增删改后立即写入
-- **不使用**：任何登录鉴权、任何网络请求（fetch/XHR 一律不用）、任何云端/数据库依赖
+- **网络**：除记账模块拉取汇率（finance.js `loadFinanceRate`，fetch 一次，3s 超时静默回退默认 7.2 并缓存 1h）外，无任何其他网络请求；无登录、无云端/数据库依赖
 - **代码组织**：不打包压缩，保持源码可读，方便你后续直接改代码
 
 **技术选型的理由**：单人本地使用、不部署，用最简单的原生技术即可满足需求，也避免引入框架后你自己后续维护的门槛。
@@ -451,6 +451,16 @@ my-life-app/
 - [x] **不改**：nav-active-bg（light/dark=var(--accent) 自动跟随；notion 浅灰保持）、fit-trained-text、sidebar-line/nav-hover-bg/hairline/modal-mask（rgba 保持 base）、各 shadow、radius 尺寸
 - [x] **notion 主按钮硬编码修正**：`.btn.primary` 的 #2383e2/#ffffff/#1a73c8 → var(--accent)/var(--on-accent)/var(--accent-hover)（默认 notion 无视觉变化，改后自定义强调色在 notion 底也作用于主按钮）
 - **验收**：stage31-test 全过（5 组 22 行 / 侧栏与语义色落库 / 派生断言 / notion 无 nav + 主按钮跟随 accent）+ stage30-test（更新 6→22 行）/ theme-test 回归全绿
+
+### 阶段 32（部署）：可分享、可安装的网页 App（PWA）+ GitHub Pages 托管
+用户要把程序变成"真正的 app"（先适配电脑）、分享给朋友。已确认：形态=网站+可安装 PWA；数据=各用各的（无后端，每人浏览器 localStorage 各自独立）；现有数据=重新开始（不做迁移/导出导入）。
+- [x] **新增 `manifest.json`**：name「我的生活」、`start_url`/`scope` 用 `./`（相对，兼容 GitHub Pages 子路径）、`display=standalone`、`background_color=#f7f3e9`、`theme_color=#8c7448`、icons 192/512(any) + 512(maskable)。用 `.json` 而非 `.webmanifest`（GitHub Pages 对 `.json` 的 MIME 稳定为 application/json）
+- [x] **新增 `sw.js`**：`CACHE='my-life-v1'`，install 预缓存全部同源静态文件（`./`、index、css、manifest、js/*、js/modules/*、icons/*）+ skipWaiting；activate 清旧缓存 + claim；fetch 仅同源 GET——导航 network-first（回退缓存首页）、静态资源 cache-first（未命中联网回填）；跨域（记账汇率 API）一律放行不缓存；改版递增 CACHE 版本号
+- [x] **新增 `js/sw-register.js`**：仅安全上下文注册 `./sw.js`（https 或 localhost/127.0.0.1），file:// 双击自动跳过不报错
+- [x] **新增图标**：`icons/icon.svg`（暖棕渐变圆角方 + 白色小房子）+ headless Chrome 栅格化出 `icon-192/512/180.png`（svg 兼作 favicon）
+- [x] **index.html**：head 增补 description、theme-color、manifest、svg favicon + png 兜底、apple-touch-icon；末尾加 `<script src="js/sw-register.js">`；不改动任何现有脚本/加载顺序/防闪白内联脚本
+- [x] **部署**：仓库已公开，`gh api` 启用 GitHub Pages（source=main root），push 后访问 `https://td-318.github.io/My-life-app/`
+- **验收**：本地 HTTP 冒烟（manifest 可解析、SW 注册并激活、theme-color、图标 200、0 报错）+ 上线后 URL 200 且 manifest.json 以 application/json 返回
 
 ---
 
