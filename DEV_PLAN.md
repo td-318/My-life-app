@@ -356,6 +356,12 @@ my-life-app/
 - [x] **首页设置按钮**：page-head 右上 `#theme-btn`（⚙️ 主题）+ 下拉 `.theme-menu`（色点+名称+当前 ✓）；document 级委托绑定（home.js 加载时挂一次）：点按钮开合、点项应用+刷新菜单+收起、点外部/Esc 收起
 - **验收**：headless Chrome 实测：新 profile 默认 apple-light 且 body bg rgb(244,245,247)；切苹果黑 → data-theme=apple-dark、body rgb(0,0,0)、.card rgb(28,28,30)、mood 纸面 rgb(38,38,42)；**刷新后仍 apple-dark**（持久化+FOUC）；切 Notion → body 白、.card 圆角 6px、nav-active bg rgb(233,233,231) 文字 rgb(55,53,47)、.btn.primary rgb(35,131,226)；切回苹果白恢复正常；mood-test 40 项 + fin-v2-test 48 项回归全过、0 JS 报错
 
+### 阶段 19（微调）：页面标题字号增大，首页标题更醒目
+用户提出：首页总览字体调大并与别的区分开一点点，所有界面标题都大一点。
+- [x] `.page-title` 全局 20px → **24px**（所有模块主页与详情页返回行同尺寸）
+- [x] 首页标题加 `.page-title-home` 类：**28px + 字重 800**，与其他页标题区分
+- **验收**：headless Chrome 实测：首页 28px/800；6 个模块标题均 24px；0 JS 报错
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

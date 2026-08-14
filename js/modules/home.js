@@ -8,7 +8,7 @@ function renderHome() {
   const main = document.getElementById('main');
   main.innerHTML = `
     <div class="page-head">
-      <div class="page-title">首页总览</div>
+      <div class="page-title page-title-home">首页总览</div>
       <div class="home-settings">
         <button class="btn small" id="theme-btn">⚙️ 主题</button>
         <div class="theme-menu" id="theme-menu" style="display:none;">${Theme.menuHtml()}</div>
