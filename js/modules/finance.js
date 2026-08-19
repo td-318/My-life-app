@@ -136,7 +136,7 @@ function buildPieHtml(catRows, totalExpense, categories, size = 240) {
     pieSlices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${largeArc},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${color}" stroke="var(--panel)" stroke-width="1.5"/>`;
   });
   let html = `<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:12px;flex-wrap:wrap">`;
-  html += `<svg width="${size}" height="${size}" viewBox="0 0 240 240">${pieSlices}</svg>`;
+  html += `<svg class="pie" width="${size}" height="${size}" viewBox="0 0 240 240">${pieSlices}</svg>`;
   html += `<div style="flex:1;min-width:140px">`;
   catRows.forEach(([catId, amount], idx) => {
     const cat = categories.find((c) => c.id === catId);

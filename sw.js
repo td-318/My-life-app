@@ -1,6 +1,6 @@
 // Service Worker —— 预缓存应用外壳，让「我的生活」可离线打开、可安装。
 // 部署改版后递增 CACHE 版本号，旧缓存会在 activate 阶段自动清掉。
-const CACHE = 'my-life-v1';
+const CACHE = 'my-life-v2';
 
 const PRECACHE = [
   './',

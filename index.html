@@ -35,6 +35,12 @@
   </script>
 </head>
 <body>
+  <!-- 移动端顶栏（桌面隐藏，见 CSS @media） -->
+  <div class="topbar" id="topbar">
+    <button class="menu-btn" id="menu-btn" aria-label="打开菜单">☰</button>
+    <div class="topbar-title">我的生活</div>
+  </div>
+
   <div id="app">
     <!-- 左侧导航 -->
     <aside class="sidebar" id="sidebar">
@@ -56,6 +62,9 @@
       <!-- 各模块内容由 router 注入到这里 -->
     </main>
   </div>
+
+  <!-- 移动端抽屉遮罩 -->
+  <div class="drawer-mask" id="drawerMask"></div>
 
   <!-- 通用弹窗容器 -->
   <div class="modal-mask" id="modalMask" style="display:none;">

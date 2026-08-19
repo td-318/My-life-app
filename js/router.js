@@ -16,11 +16,35 @@ const Router = {
     document.querySelectorAll('.nav-item').forEach((el) => {
       el.addEventListener('click', () => {
         this.go(el.getAttribute('data-module'));
+        this.closeDrawer();
       });
     });
 
+    // 移动端抽屉：菜单按钮切换、点遮罩收起（桌面端这些元素 display:none，逻辑无副作用）
+    const menuBtn = document.getElementById('menu-btn');
+    const drawerMask = document.getElementById('drawerMask');
+    if (menuBtn) menuBtn.addEventListener('click', () => this.toggleDrawer());
+    if (drawerMask) drawerMask.addEventListener('click', () => this.closeDrawer());
+
     // 默认进入首页
     this.go('home');
+  },
+
+  /** 打开/收起移动端抽屉。 */
+  toggleDrawer() {
+    const sidebar = document.getElementById('sidebar');
+    const mask = document.getElementById('drawerMask');
+    if (!sidebar) return;
+    const open = sidebar.classList.toggle('open');
+    if (mask) mask.classList.toggle('open', open);
+  },
+
+  /** 收起移动端抽屉（导航跳转后 / 点遮罩时）。 */
+  closeDrawer() {
+    const sidebar = document.getElementById('sidebar');
+    const mask = document.getElementById('drawerMask');
+    if (sidebar) sidebar.classList.remove('open');
+    if (mask) mask.classList.remove('open');
   },
 
   /** 注册某模块的渲染函数。 */

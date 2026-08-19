@@ -71,7 +71,7 @@ function renderAnime() {
         (s) => `<span class="tab ${s === animeFilter ? 'active' : ''}" data-status="${s}">${s}</span>`
       ).join('')}
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
       <span style="font-size:13px;color:var(--text-dim)">类型：</span>
       <select id="anime-type-filter" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
         <option value="全部" ${animeTypeFilter === '全部' ? 'selected' : ''}>全部</option>

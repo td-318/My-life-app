@@ -462,6 +462,18 @@ my-life-app/
 - [x] **部署**：仓库已公开，`gh api` 启用 GitHub Pages（source=main root），push 后访问 `https://td-318.github.io/My-life-app/`
 - **验收**：本地 HTTP 冒烟（manifest 可解析、SW 注册并激活、theme-color、图标 200、0 报错）+ 上线后 URL 200 且 manifest.json 以 application/json 返回
 
+### 阶段 33（移动端）：响应式适配 + 汉堡抽屉导航
+用户要求「变成可以在手机上观看的格式」。已确认：手机导航=汉堡抽屉（顶部栏 + ☰ 滑出左侧 7 项侧栏）；范围=一次响应式改造（手机上「能用、不溢出、可点」），不重写逻辑、不改数据模型、不新增后端，数据仍各用各的 localStorage。
+- [x] **index.html**：`#app` 前新增 `.topbar`（`#menu-btn` ☰ + `.topbar-title`「我的生活」）、`#app` 后新增 `.drawer-mask#drawerMask`；不动现有 `.sidebar` 结构、`.nav-item`、脚本加载顺序、防闪白内联脚本
+- [x] **js/router.js**：新增 `toggleDrawer()`/`closeDrawer()`；`#menu-btn` click 切换 `.open`+遮罩、`#drawerMask` click 收起；`.nav-item` click 里 `go()` 后追加 `closeDrawer()`（桌面这些元素 display:none，无副作用）
+- [x] **css/style.css**：末尾「阶段 33」块新增 `@media (max-width:768px)`——`.topbar` 显示（fixed 52px）、`.sidebar` 改 fixed off-canvas 抽屉（translateX(-100%)→.open 滑出 260px）、`.drawer-mask` 遮罩、`.main{padding:64px 16px 88px}`、`.home-quick-grid` 单列、`.cal-grid` 收窄（格 min-height 54px、字号下调）、`.week-scroll` 横向滚动 + `.week-grid{min-width:640px}`、`.diet-summary-top`/`.stat-row`/`.date-nav`/`.modal-foot`/`.field-row` flex-wrap、`.search` 占满、触控目标 ≥40px、`.trend-scroll` touch-action pan-x、`.pie`/`.ring` max-width:100%；另加 `@media (hover:none)`——`.ts-edit`/`.todo-del`/`.acc-pwd` 常显
+- [x] **js/modules/finance.js**：`buildPieHtml` 的 `<svg>` 加 `class="pie"`（1 行），当日 340px 饼图不再撑破屏
+- [x] **js/modules/anime.js**：筛选行内联样式加 `flex-wrap:wrap`
+- [x] **js/modules/schedule.js**：周课表外包 `<div class="week-scroll">`（窄屏横向滚动）
+- [x] **sw.js**：`CACHE='my-life-v1'` → `'my-life-v2'`（cache-first 静态资源，不改版本号已装 PWA 拿旧样式）
+- **验收**：headless Chrome 390×844 移动视口冒烟（顶栏可见、抽屉开/关/跳转收起、无横向溢出、饼图不撑破、0 报错）+ 桌面 ≥1200px 回归全绿
+- **不在本次范围**：移动端完整重设计/原生 App、数据导出导入、anime 拖拽排序触摸重构、finance 趋势 grab 拖拽
+
 ---
 
 ## 五、开发顺序说明（为什么这样排）

@@ -147,7 +147,7 @@ function renderWeekGrid() {
     (bySlot[key] = bySlot[key] || []).push(c);
   });
 
-  let html = `<div class="week-grid">`;
+  let html = `<div class="week-scroll"><div class="week-grid">`;
   // 表头（星期）
   html += `<div class="wg-head"></div>`;
   Utils.weekNames().forEach((name, i) => {
@@ -166,7 +166,7 @@ function renderWeekGrid() {
       html += `<div class="wg-cell" data-wd="${wd}" data-hour="${hour}">${inner}</div>`;
     }
   });
-  html += `</div>`;
+  html += `</div></div>`;
   html += `<p class="hint" style="margin-top:12px">点击空格新增课程；点击已有课程可编辑或删除。</p>`;
   return html;
 }

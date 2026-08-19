@@ -682,3 +682,103 @@ body {
 }
 :root[data-theme='apple-dark'] .rank-item.rank-top3 { background: var(--panel); }
 :root[data-theme='apple-dark'] .mood-split .cal-cell.today { border-color: var(--amber); }
+
+/* ===== 阶段 33：移动端响应式 + 汉堡抽屉导航 ===== */
+/* 顶栏 / 遮罩 / 抽屉默认隐藏（桌面无副作用） */
+.topbar { display: none; }
+.menu-btn {
+  display: none; background: none; border: none; font-size: 24px; line-height: 1;
+  color: var(--sidebar-text); cursor: pointer; padding: 8px 10px; user-select: none;
+}
+.topbar-title { font-weight: 700; font-size: 16px; letter-spacing: 1px; color: var(--sidebar-text); }
+.drawer-mask { display: none; }
+
+@media (max-width: 768px) {
+  /* 顶部固定栏 */
+  .topbar {
+    display: flex; align-items: center; gap: 6px;
+    position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 40;
+    background: var(--sidebar-bg); color: var(--sidebar-text);
+    border-bottom: 1px solid var(--sidebar-line);
+    padding: 0 10px;
+  }
+  .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar-title { color: var(--sidebar-text); }
+
+  /* 侧栏改为抽屉：默认滑出屏幕左侧 */
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 260px; z-index: 60;
+    transform: translateX(-100%); transition: transform .25s ease;
+    padding: 18px 12px;
+  }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lift); }
+  .nav-item { padding: 13px 14px; } /* 触控目标 ≥44px 高 */
+
+  /* 抽屉遮罩 */
+  .drawer-mask {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); z-index: 50;
+  }
+  .drawer-mask.open { display: block; }
+
+  /* 内容区让出顶栏 + 底部 FAB */
+  .main { padding: 64px 16px 88px; }
+
+  /* 首页四小卡单列 */
+  .home-quick-grid { grid-template-columns: 1fr; }
+  .home-quick-grid .summary-card { padding: 16px; }
+
+  /* 月历 7 列在窄屏仍整月可见：收窄 gap、压缩格子、下调字号 */
+  .cal-grid { gap: 3px; }
+  .cal-cell { min-height: 54px; padding: 4px; gap: 2px; }
+  .cal-date { font-size: 11px; }
+  .cal-cell.today .cal-date { width: 20px; height: 20px; font-size: 11px; }
+  .cal-exp { font-size: 9px; }
+  .cal-mood { font-size: 16px; }
+  .cal-bar.fit-label { font-size: 9px; padding: 0 3px; }
+  .cal-head { font-size: 11px; min-height: 32px; }
+
+  /* 周课表在窄屏横向滚动（外包 .week-scroll） */
+  .week-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+  .week-grid { min-width: 640px; }
+
+  /* 「圆环 + 文字」横排改为可换行，避免挤压 */
+  .diet-summary-top { flex-wrap: wrap; gap: 16px; }
+  .stat-row { gap: 8px; }
+
+  /* 日期切换、弹窗按钮、字段行可换行 */
+  .date-nav { flex-wrap: wrap; }
+  #dateLabel { min-width: auto; }
+  .modal-foot { flex-wrap: wrap; }
+  .field-row { flex-wrap: wrap; }
+
+  /* 追番搜索框占满整行 */
+  .search { width: 100%; max-width: none; }
+
+  /* 触控目标放大（仅移动端） */
+  .btn { min-height: 40px; }
+  .btn.small { min-height: 40px; padding: 6px 11px; }
+  .chip { min-height: 40px; display: inline-flex; align-items: center; }
+  .theme-color-input { height: 40px; }
+
+  /* 图表滚动更顺滑、SVG 等比收缩 */
+  .trend-scroll { -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+  .pie { max-width: 100%; height: auto; }
+  .ring { max-width: 100%; height: auto; }
+  .diet-ring-wrap { max-width: 100%; }
+
+  /* FAB 收进安全区、略小 */
+  .fab { right: 18px; bottom: 20px; width: 52px; height: 52px; }
+}
+
+@media (hover: none) {
+  /* 触摸设备：hover-only 控件常显（编辑/删除按钮不再藏到 hover） */
+  .ts-edit { opacity: 1; }
+  .todo-item [data-act="todo-del"] { opacity: 1; }
+  /* 账户密码：触摸下直接显示明文（桌面仍 hover 显隐；未设置密码的保持"未设置"可见） */
+  .acc-pwd:not([data-pwd=""]) { color: transparent; }
+  .acc-pwd:not([data-pwd=""])::after {
+    content: attr(data-pwd);
+    position: absolute; left: 0; top: 0;
+    color: var(--text); font-size: 16px; font-weight: 600; white-space: nowrap;
+  }
+}
